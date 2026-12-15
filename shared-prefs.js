@@ -6,9 +6,11 @@
 // authorities, so two different endpoints.
 //
 // Reads are cached in localStorage. That is not a speed optimisation - the
-// jump host is a VM on a desktop that sleeps at night, so a page that needed
-// a live call to know its own settings would break every evening. Writes are
-// the only thing that genuinely requires the host to be awake.
+// jump host is a single VM on a home desktop, so a page that needed a live
+// call to know its own settings would break whenever the host is unreachable
+// (restart, network trouble, the phone offline). The host is always on - it
+// does NOT sleep at night. Writes are the only thing that genuinely require
+// the host to be reachable.
 
 const PREFS_CACHE_KEY = "maga_prefs_cache";
 

@@ -9,6 +9,12 @@ Context file for Claude Code / Claude sessions working on this repo.
 > the names were `checklist-api` / `cowork-checklist` /
 > `cowork-assistant-backend`.**
 
+> **Host fact: the jump host (`mcp-jump-host`) and the desktop it runs on are
+> always on — they do NOT sleep at night.** Older text here and in sibling
+> repos said otherwise; that was never true (user-confirmed, corrected
+> 2026-12-15). Don't repeat it or design around it. The offline-first prefs
+> cache is still right — for restarts, network trouble and offline phones.
+
 ## Status (2026-10-12, latest of all): Hoje dropped from the shortcuts — Android shows only 3
 
 The first real-device check (Samsung launcher) showed Hoje, Tarefas, Notas
@@ -1105,8 +1111,8 @@ merged and **redeployed by the user**.
 - **`logoutMcpSession()` never cleared `maga_prefs_cache`.** After "trocar de
   conta", `preferencias.html` rendered the *previous person's* WhatsApp
   allow-list, roster, timezone and context — and since that cache is read
-  offline-first, with the jump host asleep there was no refresh coming to
-  correct it. Same class as the 2026-09-09 stale-cache bug two entries down.
+  offline-first, with the jump host unreachable there was no refresh
+  coming to correct it. Same class as the 2026-09-09 stale-cache bug two entries down.
 - **`--ok` was referenced and never defined** (`preferencias.html`'s
   `.resolved.ok`), so every success state rendered in the danger/brand red.
   Now a real token — **`#15803d`, deliberately not `#16a34a`**: that lighter
@@ -2146,8 +2152,10 @@ repo's own entry; this is the front-end half.
   IS edited (`people.json`, on the jump host) rather than leaving someone
   hunting.
 - **Reads are cached in `localStorage`, writes are not.** The jump host is
-  a VM on a desktop that sleeps at night; a page that needed a live call to
-  know its own settings would break every evening. A cache-served render
+  a single VM on a home desktop; a page that needed a live call to know its
+  own settings would break whenever the host is unreachable. (Corrected
+  2026-12-15: this used to say the desktop "sleeps at night" — it never
+  did; the hosts are always on.) A cache-served render
   says so in a banner instead of passing month-old values off as current.
 - **`shared-api.js` now keeps the OAuth access token — in `sessionStorage`,
   deliberately not `localStorage`.** That token carries `mcp:send`, a

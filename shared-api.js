@@ -226,11 +226,12 @@ function logoutMcpSession(){
   localStorage.removeItem(ENV_CACHE_KEY);
   // Same argument as ENV_CACHE_KEY above, and it applies harder here:
   // shared-prefs.js reads this cache offline-FIRST, before any network
-  // call, precisely so the page still works while the jump host sleeps.
+  // call, precisely so the page still works while the jump host is
+  // unreachable (restart, network, phone offline - it does NOT sleep).
   // Left behind, the next account to sign in on this device sees the
   // previous person's WhatsApp allow-list, muted-contacts roster,
-  // timezone and daily-summary context - and on a sleeping host the
-  // refresh that would correct it never arrives. The key is declared in
+  // timezone and daily-summary context - and with the host unreachable
+  // the refresh that would correct it never arrives. The key is declared in
   // shared-prefs.js, which not every page loads, so it is spelled out
   // here rather than referenced through the constant.
   localStorage.removeItem("maga_prefs_cache");
