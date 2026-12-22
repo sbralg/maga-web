@@ -288,7 +288,7 @@ async function withPrefsFake(ctx, opts = {}) {
   const CORS = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Headers': 'authorization,content-type',
-    'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS',
+    'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS',
   };
 
   await ctx.route(MCP_BASE + '/**', async route => {
@@ -383,6 +383,17 @@ async function withPrefsFake(ctx, opts = {}) {
       const r = importResult(body);
       await fulfill({ status: r.status, contentType: 'application/json', body: JSON.stringify(r.body) });
       return;
+    }
+    if (pathname === '/preferences/whatsapp/allowlist-bypass' && (method === 'PUT' || method === 'DELETE')) {
+      const body = method === 'PUT' ? JSON.parse(req.postData() || '{}') : null;
+      otherCalls.push({ pathname, method, body });
+      if (method === 'PUT' && opts.bypassReauth) {
+        return fulfill({ status: 428, contentType: 'application/json', body: JSON.stringify({ error: 'reauth_required', message: 'Confirme sua senha para desligar a lista de envio.' }) });
+      }
+      prefs.allowlistBypass = method === 'PUT'
+        ? { active: true, until: '2026-12-22T19:00:00.000Z', durations: ['1h', '4h', '8h', '1d', '1w'] }
+        : { active: false, until: null, durations: ['1h', '4h', '8h', '1d', '1w'] };
+      return fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ allowlistBypass: prefs.allowlistBypass }) });
     }
     if (pathname.startsWith('/preferences/environment/') && method === 'PUT') {
       const [, , , envId, section] = pathname.split('/');
@@ -862,6 +873,61 @@ async function withPrefsFake(ctx, opts = {}) {
       savedJids.includes('5511994452426@s.whatsapp.net') && savedJids.includes('28235249275050@lid'));
     check('both saved entries carry the shared label, got: ' + JSON.stringify(call.body.excludedUsers),
       call.body.excludedUsers.every(u => u.label === 'Alê'));
+    await ctx.close();
+  }
+
+  // --- 6i. allow-list bypass (maga-infra #60): pick a duration, confirm,
+  // the box shows the warning banner; "Religar" sends DELETE and restores
+  // the picker; a 428 goes through the re-auth confirm, not a toast.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 360, height: 860 } });
+    const { otherCalls } = await withPrefsFake(ctx, {
+      prefsOverrides: { allowlistBypass: { active: false, until: null, durations: ['1h', '4h', '8h', '1d', '1w'] } },
+    });
+    const page = await ctx.newPage();
+    await page.goto(ORIGIN + '/preferencias.html');
+    await seed(page, { pass: 'x', token: 'tok-1' });
+    await page.reload();
+    await page.waitForSelector('#f-displayName', { timeout: 6000 });
+    await page.click('[data-tab="whatsapp"]');
+    await page.waitForSelector('#wa-bypass-on', { timeout: 6000 });
+    const opts = await page.$$eval('#wa-bypass-dur option', os => os.map(o => o.textContent));
+    check('bypass offers the five durations, got ' + opts.join('|'), opts.join('|') === '1 hora|4 horas|8 horas|1 dia|1 semana');
+    await page.selectOption('#wa-bypass-dur', '4h');
+    await page.click('#wa-bypass-on');
+    await page.waitForSelector('.modal-card', { timeout: 6000 });
+    const okBtn = await page.$$('.modal-card button');
+    await okBtn[okBtn.length - 1].click();
+    await page.waitForSelector('#wa-bypass-off', { timeout: 6000 });
+    const put = otherCalls.find(c => c.pathname === '/preferences/whatsapp/allowlist-bypass' && c.method === 'PUT');
+    check('bypass PUT carries only the duration', put && JSON.stringify(put.body) === JSON.stringify({ duration: '4h' }));
+    const banner = await page.textContent('#wa-bypass-box .banner');
+    check('active bypass shows the local expiry (16:00 São Paulo), got: ' + banner, banner.includes('16:00'));
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    check('no horizontal overflow at 360px with the banner, got ' + overflow, overflow <= 0);
+    await page.click('#wa-bypass-off');
+    await page.waitForSelector('#wa-bypass-on', { timeout: 6000 });
+    check('Religar sends DELETE', otherCalls.some(c => c.pathname === '/preferences/whatsapp/allowlist-bypass' && c.method === 'DELETE'));
+    await ctx.close();
+  }
+  {
+    const ctx = await browser.newContext({ viewport: { width: 414, height: 860 } });
+    await withPrefsFake(ctx, {
+      bypassReauth: true,
+      prefsOverrides: { allowlistBypass: { active: false, until: null, durations: ['1h', '4h', '8h', '1d', '1w'] } },
+    });
+    const page = await ctx.newPage();
+    await page.goto(ORIGIN + '/preferencias.html');
+    await seed(page, { pass: 'x', token: 'tok-1' });
+    await page.reload();
+    await page.waitForSelector('#f-displayName', { timeout: 6000 });
+    await page.click('[data-tab="whatsapp"]');
+    await page.click('#wa-bypass-on');
+    await page.waitForSelector('.modal-card', { timeout: 6000 });
+    let btns = await page.$$('.modal-card button');
+    await btns[btns.length - 1].click();
+    await page.waitForFunction(() => /senha/.test(document.querySelector('.modal-card')?.textContent || ''), null, { timeout: 6000 });
+    check('a 428 on the bypass opens the re-auth confirm', true);
     await ctx.close();
   }
 

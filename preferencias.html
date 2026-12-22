@@ -434,7 +434,10 @@ function render(){
       '<button class="link" id="wa-add">Adicionar</button>' +
       '<p class="resolved" id="wa-resolved"></p>' +
     '</div><p class="err" hidden></p></div>' +
-    saveRow("whatsappAllow", "Salvar contatos do WhatsApp", writable && !prefsStale)
+    saveRow("whatsappAllow", "Salvar contatos do WhatsApp", writable && !prefsStale) +
+
+    '<h3>Desligar a lista por um tempo</h3>' +
+    '<div id="wa-bypass-box">' + bypassHtml(writable && !prefsStale) + '</div>'
   );
 
   // --- E-mail ---
@@ -540,6 +543,7 @@ function render(){
     btn.addEventListener("click", () => saveSection(btn.dataset.save, btn));
   });
   wireAllowlists();
+  wireAllowlistBypass();
   wirePassword();
   wireBackup();
   wireDailySummaryTab();
@@ -1376,6 +1380,72 @@ function fieldError(field, message){
   // one — but a future field could still land here before its markup
   // catches up), so fall back to a toast rather than OS chrome.
   else listToast(message, true);
+}
+
+// --- Allow-list bypass (maga-infra issue #60) ---------------------------------
+//
+// Lets the assistant message numbers NOT on the list for a fixed time, then
+// the list comes back on by itself. Each message still needs the person's
+// OK on the preview. Rendered into its own box and redrawn alone, so it
+// never wipes unsaved edits elsewhere on the page.
+
+const BYPASS_LABELS = { "1h": "1 hora", "4h": "4 horas", "8h": "8 horas", "1d": "1 dia", "1w": "1 semana" };
+
+function bypassHtml(enabled){
+  const b = prefs.allowlistBypass;
+  if(!b) return '<p class="hint">Disponível depois de atualizar o servidor.</p>';
+  if(b.active){
+    const until = new Date(b.until).toLocaleString("pt-BR", {
+      timeZone: prefs.effective.timezone || "America/Sao_Paulo",
+      weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit",
+    });
+    return '<div class="banner warn"><strong>A lista está desligada até ' + esc(until) + '.</strong> ' +
+      'O assistente pode enviar para qualquer número, sempre pedindo sua confirmação antes de cada mensagem.</div>' +
+      '<div class="actions"><button class="primary" id="wa-bypass-off"' + (enabled ? '' : ' disabled') + '>Religar a lista agora</button>' +
+      '<span class="saved" id="saved-bypass"></span></div>';
+  }
+  const options = (b.durations || []).map(k => '<option value="' + esc(k) + '">' + esc(BYPASS_LABELS[k] || k) + '</option>').join("");
+  return '<p class="hint" style="margin:0 0 10px">Para dias em que o assistente precisa responder a qualquer pessoa. ' +
+    'Durante o tempo escolhido ele pode enviar para números fora da lista, mas cada mensagem ainda pede a sua confirmação. ' +
+    'A lista volta sozinha no fim do prazo. Pede a sua senha de novo, e o número de alerta da conta recebe um aviso.</p>' +
+    '<div class="actions"><select id="wa-bypass-dur" aria-label="Por quanto tempo"' + (enabled ? '' : ' disabled') + '>' + options + '</select> ' +
+    '<button class="primary" id="wa-bypass-on"' + (enabled ? '' : ' disabled') + '>Desligar a lista</button>' +
+    '<span class="saved" id="saved-bypass"></span></div>';
+}
+
+function rerenderBypass(){
+  const box = document.getElementById("wa-bypass-box");
+  if(!box) return;
+  box.innerHTML = bypassHtml(!prefsStale && prefs.writable !== false);
+  wireAllowlistBypass();
+}
+
+function wireAllowlistBypass(){
+  const on = document.getElementById("wa-bypass-on");
+  const off = document.getElementById("wa-bypass-off");
+  async function run(btn, action){
+    const status = document.getElementById("saved-bypass");
+    btn.disabled = true;
+    if(status) status.textContent = "Salvando…";
+    try {
+      const r = await action();
+      prefs.allowlistBypass = r.allowlistBypass;
+      const cached = cachedPreferences();
+      if(cached) cachePreferences({ ...cached, allowlistBypass: r.allowlistBypass });
+      rerenderBypass();
+    } catch(e){
+      if(status) status.textContent = "";
+      btn.disabled = false;
+      if(await handledAuthFailure(e)) return;
+      listToast("Não foi possível salvar: " + e.message, true);
+    }
+  }
+  if(on) on.addEventListener("click", async () => {
+    const dur = document.getElementById("wa-bypass-dur").value;
+    if(!await confirmModal("Desligar a lista de envio do WhatsApp por " + (BYPASS_LABELS[dur] || dur) + "? O assistente poderá enviar para qualquer número, sempre com a sua confirmação.")) return;
+    run(on, () => setAllowlistBypass(dur));
+  });
+  if(off) off.addEventListener("click", () => run(off, clearAllowlistBypass));
 }
 
 // A 428 means "type your password again", not "something broke" - so it gets

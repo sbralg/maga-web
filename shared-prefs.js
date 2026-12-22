@@ -161,6 +161,18 @@ async function changePassword(currentPassword, newPassword){
   });
 }
 
+/** Temporarily switch the WhatsApp send allow-list off (maga-infra issue
+ *  #60). `duration` is one of the server's fixed keys (1h/4h/8h/1d/1w) - the
+ *  server computes the expiry. Needs a recent password (428 otherwise). */
+async function setAllowlistBypass(duration){
+  return await mcpFetch("/preferences/whatsapp/allowlist-bypass", { method: "PUT", body: JSON.stringify({ duration }) });
+}
+
+/** Switch the allow-list back on now. Never needs re-auth. */
+async function clearAllowlistBypass(){
+  return await mcpFetch("/preferences/whatsapp/allowlist-bypass", { method: "DELETE" });
+}
+
 async function loadSessions(){
   return await mcpFetch("/preferences/sessions");
 }
