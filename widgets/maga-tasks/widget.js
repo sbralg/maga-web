@@ -33,7 +33,7 @@ const midnights = (now, n = 3) => Array.from({ length: n }, (_, i) => { const d 
 const EVERY = 30, LATE = (EVERY - 1) * 60000, LIST = "maga_list_tasks";
 // Where a task came from: the "(tag)" at the end of the line, else the id's prefix. An unknown tag shows as it came.
 const SRC = { whatsapp: "WhatsApp", email: "E-mail", work: "Trabalho", self_instruction: "Lembrete", selfinstr: "Lembrete", manual: "Manual",
-  chat: "WhatsApp", mail: "E-mail", own: "Manual" };   // the last 3: keys that older versions saved
+  chat: "WhatsApp", mail: "E-mail", own: "Manual", note: "Lembrete" };   // the last 4: keys that older versions saved
 const srcName = v => SRC[v] ?? v;
 const srcOf = (id, tag) => { const p = id.split(":")[0]; return tag ? srcName(tag) : p === "whatsapp" || p === "email" || p === "selfinstr" ? SRC[p] : "Manual"; };
 // The tool answers in prose: "N pending task(s):" then "- [id] ⭐ title (source) [vence YYYY-MM-DD]", the last 2 in either order. Another shape is a failure.
@@ -102,8 +102,7 @@ widget = {
     cnt[3] += Math.max(0, s.total - list.length);
     const COL = [K.accent, K.line, K.gold, K.box];
     const words = [cnt[0] && (late === cnt[0] ? pl(cnt[0], "atrasada", "atrasadas") : late ? pl(cnt[0], "urgente", "urgentes") : cnt[0] + " para hoje"), cnt[1] && cnt[1] + " em breve", cnt[2] && cnt[2] + " em destaque", cnt[3] && pl(cnt[3], "outra", "outras")];
-    // No-break spaces inside each part: a line breaks only between parts, never between a number and its word.
-    const parts = [0, 1, 2].filter(g => cnt[g]).map(g => [words[g].replace(/ /g, "\u00A0"), g === 0 ? K.red : K.soft]);
+    const parts = [0, 1, 2].filter(g => cnt[g]).map(g => [words[g], g === 0 ? K.red : K.soft]);
     const status = !loaded ? [] : parts.length ? parts : [[list.length ? "Nada urgente" : "Nada pendente", K.soft]];
     const again = s.byTap ? Button(M.height(32), { onClick: action("refresh"), shape: CircleShape, colors: ButtonDefaults.buttonColors({ containerColor: K.accent, contentColor: K.onAccent }), contentPadding: PaddingValues({ horizontal: 12 }) }, say(armedOn("load") ? "Confirmar" : "Carregar", 13, SemiBold))
       : small && list.length && !failed ? null : disc("arrowClockwise", "Atualizar", action("refresh"), K.box, K.ink);
@@ -122,8 +121,10 @@ widget = {
       Row(M.fillMaxWidth().height(12), { horizontalArrangement: Arrangement.spacedBy(4) }, [0, 1, 2, 3].filter(g => cnt[g]).map(g => Box(M.weight(cnt[g]).fillMaxHeight().background(COL[g], CircleShape)))),
       Column({ verticalArrangement: Arrangement.spacedBy(4) }, lines2.map(keyLine))) : null;
     const nStatus = flat || bar || !status.length ? 0 : side ? (H >= 190 ? 2 : 0) : small ? (H >= 190 ? 1 : 0) : 2;
+    // Wide: each part on its own line, with plain spaces, so a long one wraps between words ("2 em" / "destaque").
+    // Joined on 1 line: no-break spaces inside each part, so a line breaks only between parts, never between a number and its word.
     const statusText = !nStatus ? null : side ? Column({ verticalArrangement: Arrangement.spacedBy(2) }, status.slice(0, nStatus).map(([w, c]) => say(w, 13, Medium, c, M, { maxLines: 2 })))
-      : say(status.slice(0, nStatus).map(p => p[0]).join(" · "), 13, Medium, status[0][1], M, { maxLines: 2 });
+      : say(status.slice(0, nStatus).map(p => p[0].replace(/ /g, "\u00A0")).join(" · "), 13, Medium, status[0][1], M, { maxLines: 2 });
     const metaOf = t => {
       const d = dueIn(t), src = srcName(t.src);
       // Narrow: no star icon, so a starred task says so in gold words.
