@@ -2,16 +2,18 @@ const M = Modifier, { Normal, Medium, SemiBold, Bold } = FontWeight, middle = Al
 // The Magá web app's palette (shared-base.css): cream / warm dark, crimson accent, gold star.
 const K = { ground: ColorProvider("#FAF8F4", "#17120F"), ink: ColorProvider("#1A1A1A", "#F3EDE3"), soft: ColorProvider("#5F6670", "#A99F92"), box: ColorProvider("#E8E2D6", "#372C24"), line: ColorProvider("#A89D8B", "#6A5848"),
   accent: ColorProvider("#9B1C1C", "#C0392F"), onAccent: ColorProvider("#FDF3E7", "#FDF3E7"), red: ColorProvider("#9B1C1C", "#F08A80"), gold: ColorProvider("#B07306", "#EAB308"), goldText: ColorProvider("#8F5D05", "#EAB308") };
-const TASKS = "https://sbralg.github.io/maga-web/tarefas.html";
+const TASKS = "https://sbralg.github.io/maga-web/tarefas.html", LOC = "pt-BR";
 const edge = ctx => (ctx.width < 150 || ctx.height < 130 ? 16 : 20);
 const say = (text, size, weight, color, m = M, more) => Text(String(text), m, { fontSize: size, fontWeight: weight, color, letterSpacing: 0, maxLines: 1, overflow: TextOverflow.Ellipsis, ...(more?.maxLines > 1 && size < 20 ? { lineHeight: size * 1.3 } : {}), ...more });
 const well = (m, ...kids) => Column(m.background(K.box, RoundedCornerShape(16)).padding({ horizontal: 14, vertical: 12 }), ...kids);
 const disc = (icon, says, onClick, fill, ink, size = 32) => FilledIconButton(M.size(size), { onClick, colors: IconButtonDefaults.filledIconButtonColors({ containerColor: fill, contentColor: ink }) }, Icon(icon, M.size(20), { bold: true, contentDescription: says }));
-// The count on crimson tiles, one digit a tile.
+// The count on crimson tiles, one digit a tile. The digit size shrinks to fit the room (3 digits in a narrow column).
+const fitDigits = (n, room, base) => Math.max(14, Math.min(base, Math.floor((room - 3 * (n - 1)) / (0.9 * n))));
 const digits = (text, size) => CompositionLocalProvider(LocalLayoutDirection.provides(LayoutDirection.Ltr), Row(M.semantics({ contentDescription: String(text) }), { horizontalArrangement: Arrangement.spacedBy(3), verticalAlignment: middle },
   [...String(text)].map(c => Box(M.sizeIn({ minWidth: size * 0.9, minHeight: size * 1.4 }).background(K.accent, RoundedCornerShape(8)), { contentAlignment: Alignment.Center }, say(c, size, Bold, K.onAccent)))));
 const fits = (room, pitch, ctx) => Math.max(1, Math.floor(room / (pitch * Math.min(ctx.fontScale, 1.2)) + (ctx.fontScale > 1 ? 0.15 : 0)));
 const str = v => (typeof v === "string" ? v : "");
+const pl = (n, one, many) => n + " " + (n === 1 ? one : many);
 // DATES (copied from start.js)
 const DAY = 86400000;
 const dayAt = (year, month, day) => Date.UTC(year, month - 1, day) / DAY;
@@ -29,9 +31,12 @@ const daysUntil = (when, now, zone) => dayOf(when, zone) - dayOf(now, zone);
 const midnights = (now, n = 3) => Array.from({ length: n }, (_, i) => { const d = new Date(now); return { at: new Date(d.getFullYear(), d.getMonth(), d.getDate() + i + 1).getTime() + 1000, state: {} }; });
 
 const EVERY = 30, LATE = (EVERY - 1) * 60000, LIST = "maga_list_tasks";
-const SRC = { chat: "WhatsApp", mail: "E-mail", work: "Work", own: "Manual" };
-const srcOf = (id, tag) => { const p = id.split(":")[0]; return p === "whatsapp" || tag === "whatsapp" ? "chat" : p === "email" || tag === "email" ? "mail" : tag === "work" ? "work" : "own"; };
-// The tool answers in prose: "N pending task(s):" then "- [id] ⭐ title [vence YYYY-MM-DD] (source)". Another shape is a failure.
+// Where a task came from: the "(tag)" at the end of the line, else the id's prefix. An unknown tag shows as it came.
+const SRC = { whatsapp: "WhatsApp", email: "E-mail", work: "Trabalho", self_instruction: "Lembrete", selfinstr: "Lembrete", manual: "Manual",
+  chat: "WhatsApp", mail: "E-mail", own: "Manual" };   // the last 3: keys that older versions saved
+const srcName = v => SRC[v] ?? v;
+const srcOf = (id, tag) => { const p = id.split(":")[0]; return tag ? srcName(tag) : p === "whatsapp" || p === "email" || p === "selfinstr" ? SRC[p] : "Manual"; };
+// The tool answers in prose: "N pending task(s):" then "- [id] ⭐ title (source) [vence YYYY-MM-DD]", the last 2 in either order. Another shape is a failure.
 const parse = r => {
   const t = str(r.text), head = t.match(/(\d+) pending task/);
   if (!head) { if (/no pending|nenhuma tarefa/i.test(t)) return { total: 0, rows: [] }; throw new Error("maga_list_tasks gave another shape"); }
@@ -42,9 +47,9 @@ const parse = r => {
     if (body.startsWith("⭐")) { star = true; body = body.replace(/^⭐\s*/, ""); }
     for (let k = 0; k < 3; k++) {
       if ((y = body.match(/\s*\[vence (\d{4}-\d{2}-\d{2})\]$/))) { due = y[1]; body = body.slice(0, y.index); }
-      else if ((y = body.match(/\s*\((whatsapp|email|work)\)$/))) { tag = y[1]; body = body.slice(0, y.index); }
+      else if ((y = body.match(/\s*\(([a-z][a-z_]{1,19})\)$/))) { tag = y[1]; body = body.slice(0, y.index); }
     }
-    rows.push({ id: x[1], title: body.trim() || "Untitled", due, src: srcOf(x[1], tag), star });
+    rows.push({ id: x[1], title: body.trim() || "Sem título", due, src: srcOf(x[1], tag), star });
   }
   return { total: Math.max(+head[1], rows.length), rows };
 };
@@ -82,8 +87,8 @@ widget = {
   },
   render(ctx) {
     const W = ctx.width, H = ctx.height, E = edge(ctx), s = ctx.state, now = ctx.now, zone = ctx.timeZone;
-    const small = ctx.size === "small", flat = H < 160, side = ctx.size === "wide" && !flat;
-    const colW = flat ? 80 : 84, starIcon = W >= 250 && !flat, rowW = flat || side ? W - 2 * E - colW - 16 : W - 2 * E;
+    const small = ctx.size === "small", flat = H < 160, side = ctx.size === "wide" && !flat, nDig = String(s.total).length;
+    const colW = flat ? (nDig >= 3 ? 96 : 80) : 84, starIcon = W >= 250 && !flat, rowW = flat || side ? W - 2 * E - colW - 16 : W - 2 * E;
     const tight = !flat && rowW < 200;   // the title takes the whole width; a check disc stands beside the date
     const failed = !!ctx.loadError && now - s.at > LATE;
     const dueIn = t => (t.due ? daysUntil(t.due, now, zone) : null);
@@ -91,53 +96,62 @@ widget = {
     const list = [...s.tasks.filter(t => !(dueIn(t) < -14)), ...s.tasks.filter(t => dueIn(t) < -14)];
     const loaded = !!(s.at && !failed || list.length);
     const armedOn = id => !!s.armed && s.armed.id === id && s.armed.until > now;
-    // Each task in 1 group: due now (late or today), due within a week, starred, the rest.
+    // Each task in 1 group: due now (late or today), due within a week, starred, the rest. Tasks past the 90 kept count as "outras".
     const grp = t => { const d = dueIn(t); return d != null && d <= 0 ? 0 : d != null && d <= 7 ? 1 : t.star ? 2 : 3; };
     const cnt = [0, 1, 2, 3].map(g => list.filter(t => grp(t) === g).length), late = list.filter(t => dueIn(t) < 0).length;
+    cnt[3] += Math.max(0, s.total - list.length);
     const COL = [K.accent, K.line, K.gold, K.box];
-    const words = [cnt[0] && (late === cnt[0] ? cnt[0] + " overdue" : late ? cnt[0] + " due now" : cnt[0] + " due today"), cnt[1] && cnt[1] + " due soon", cnt[2] && cnt[2] + " starred", cnt[3] && cnt[3] + " other"];
-    const parts = [0, 1, 2].filter(g => cnt[g]).map(g => [words[g], g === 0 ? K.red : K.soft]);
-    const status = !loaded ? [] : parts.length ? parts : [[list.length ? "Nothing urgent" : "Nothing open", K.soft]];
-    const again = s.byTap ? Button(M.height(32), { onClick: action("refresh"), shape: CircleShape, colors: ButtonDefaults.buttonColors({ containerColor: K.accent, contentColor: K.onAccent }), contentPadding: PaddingValues({ horizontal: 12 }) }, say(armedOn("load") ? "Tap again" : "Load", 13, SemiBold))
-      : small && list.length && !failed ? null : disc("arrowClockwise", "Refresh", action("refresh"), K.box, K.ink);
-    const hero = loaded ? Column({ verticalArrangement: Arrangement.spacedBy(4) }, digits(s.total, flat ? 20 : 28), say(s.total === 1 ? "task" : "tasks", 15, Normal, K.soft))
-      : say(failed ? "Not loaded" : "Tasks", flat ? 15 : 17, SemiBold, K.ink, M, { maxLines: 2 });
-    // Large: shares of the whole as 1 bar, with its key.
-    const bar = ctx.size === "large" && H >= 300 && list.length ? Column({ verticalArrangement: Arrangement.spacedBy(8) },
+    const words = [cnt[0] && (late === cnt[0] ? pl(cnt[0], "atrasada", "atrasadas") : late ? pl(cnt[0], "urgente", "urgentes") : cnt[0] + " para hoje"), cnt[1] && cnt[1] + " em breve", cnt[2] && cnt[2] + " em destaque", cnt[3] && pl(cnt[3], "outra", "outras")];
+    // No-break spaces inside each part: a line breaks only between parts, never between a number and its word.
+    const parts = [0, 1, 2].filter(g => cnt[g]).map(g => [words[g].replace(/ /g, "\u00A0"), g === 0 ? K.red : K.soft]);
+    const status = !loaded ? [] : parts.length ? parts : [[list.length ? "Nada urgente" : "Nada pendente", K.soft]];
+    const again = s.byTap ? Button(M.height(32), { onClick: action("refresh"), shape: CircleShape, colors: ButtonDefaults.buttonColors({ containerColor: K.accent, contentColor: K.onAccent }), contentPadding: PaddingValues({ horizontal: 12 }) }, say(armedOn("load") ? "Confirmar" : "Carregar", 13, SemiBold))
+      : small && list.length && !failed ? null : disc("arrowClockwise", "Atualizar", action("refresh"), K.box, K.ink);
+    // Large: the noun stands beside the digits, so the list keeps 4 rows under the bar.
+    const inline = ctx.size === "large", noun = say(s.total === 1 ? "tarefa" : "tarefas", 15, Normal, K.soft);
+    const dig = fitDigits(nDig, flat ? colW - 40 : side ? colW : W - 2 * E - 40 - (inline ? 64 : 0), flat ? 20 : 28), headH = dig * 1.4 + (inline ? 0 : 4 + 18);
+    const hero = loaded ? (inline ? Row({ horizontalArrangement: Arrangement.spacedBy(8), verticalAlignment: Alignment.Bottom }, digits(s.total, dig), noun)
+        : Column({ verticalArrangement: Arrangement.spacedBy(4) }, digits(s.total, dig), noun))
+      : say(failed ? "Sem dados" : "Tarefas", flat ? 15 : 17, SemiBold, K.ink, M, { maxLines: 2 });
+    // Large: shares of the whole as 1 bar, with a key for each part, on 1 or 2 lines.
+    const lines2 = [[]]; let room = W - 2 * E + 12;
+    for (const g of [0, 1, 2, 3].filter(g => cnt[g])) { const w = 16 + 7.4 * words[g].length + 12; if (w > room && lines2[0].length) { lines2.push([]); room = W - 2 * E + 12; } lines2[lines2.length - 1].push(g); room -= w; }
+    const keyLine = gs => Row({ horizontalArrangement: Arrangement.spacedBy(12), verticalAlignment: middle }, gs.map(g =>
+      Row({ horizontalArrangement: Arrangement.spacedBy(6), verticalAlignment: middle }, Box(M.size(10).background(COL[g], CircleShape)), say(words[g], 13, Medium, g === 0 ? K.red : K.ink))));
+    const bar = ctx.size === "large" && H >= 300 && list.length && lines2.length <= 2 ? Column({ verticalArrangement: Arrangement.spacedBy(8) },
       Row(M.fillMaxWidth().height(12), { horizontalArrangement: Arrangement.spacedBy(4) }, [0, 1, 2, 3].filter(g => cnt[g]).map(g => Box(M.weight(cnt[g]).fillMaxHeight().background(COL[g], CircleShape)))),
-      W >= 330 ? Row({ horizontalArrangement: Arrangement.spacedBy(12), verticalAlignment: middle }, [0, 1, 2, 3].filter(g => cnt[g]).map(g =>
-        Row({ horizontalArrangement: Arrangement.spacedBy(6), verticalAlignment: middle }, Box(M.size(10).background(COL[g], CircleShape)), say(words[g], 13, Medium, g === 0 ? K.red : K.ink))))
-        : say(status.slice(0, 2).map(p => p[0]).join(" · "), 13, Medium, status[0][1])) : null;
+      Column({ verticalArrangement: Arrangement.spacedBy(4) }, lines2.map(keyLine))) : null;
     const nStatus = flat || bar || !status.length ? 0 : side ? (H >= 190 ? 2 : 0) : small ? (H >= 190 ? 1 : 0) : 2;
     const statusText = !nStatus ? null : side ? Column({ verticalArrangement: Arrangement.spacedBy(2) }, status.slice(0, nStatus).map(([w, c]) => say(w, 13, Medium, c, M, { maxLines: 2 })))
       : say(status.slice(0, nStatus).map(p => p[0]).join(" · "), 13, Medium, status[0][1], M, { maxLines: 2 });
     const metaOf = t => {
-      const d = dueIn(t), src = SRC[t.src];
+      const d = dueIn(t), src = srcName(t.src);
       // Narrow: no star icon, so a starred task says so in gold words.
-      if (d == null) return t.star && !starIcon ? ["Starred", K.goldText] : [tight && rowW < 110 ? null : src, K.soft];
-      const on = sayDay(dayOf(t.due, zone), ctx.locale, { month: "short", day: "numeric" });
-      const due = tight ? (d < 0 ? "Overdue" : d === 0 ? "Today" : d === 1 ? "Tomorrow" : on) : d < 0 ? "Overdue " + on : d === 0 ? "Due today" : d === 1 ? "Due tomorrow" : "Due " + on;
+      if (d == null) return t.star && !starIcon ? ["Destaque", K.goldText] : [tight && rowW < 110 ? null : src, K.soft];
+      const day = dayOf(t.due, zone), on = sayDay(day, LOC, { month: "short", day: "numeric" });
+      const due = tight ? (d < 0 ? "Atrasada" : d === 0 ? "Hoje" : d === 1 ? "Amanhã" : sayDay(day, LOC, { day: "2-digit", month: "2-digit" }))
+        : d < 0 ? "Venceu " + on : d === 0 ? "Vence hoje" : d === 1 ? "Vence amanhã" : "Vence " + on;
       return [rowW >= 300 ? due + " · " + src : due, d <= 0 ? K.red : K.soft];
     };
     let body;
     if (!list.length) {
-      const [big, note] = failed ? ["No tasks shown", "Try again"] : !s.at ? (s.byTap ? ["Not loaded", "From Magá"] : ["Reading tasks", "From Magá"]) : ["All done", "Nothing open"];
+      const [big, note] = failed ? ["Sem tarefas", "Tente de novo"] : !s.at ? (s.byTap ? ["Não carregado", "Da Magá"] : ["Lendo tarefas", "Da Magá"]) : ["Tudo feito", "Nada pendente"];
       body = well(flat || side ? M.weight(1).fillMaxHeight() : M.fillMaxWidth().weight(1), { verticalArrangement: Arrangement.spacedBy(4, middle), horizontalAlignment: Alignment.CenterHorizontally },
         H >= 280 ? Icon(s.at && !failed ? "checkCircleFilled" : "checklist", M.size(28), { tint: K.accent }) : null,
         say(big, 17, SemiBold, K.ink, M, { maxLines: 2, textAlign: TextAlign.Center }), small || flat ? null : say(note, 15, Normal, K.soft, M, { maxLines: 2, textAlign: TextAlign.Center }));
     } else {
       const lines = small && H < 190 ? 1 : 2;
-      const top = flat ? 24 : side ? 2 * E : 2 * E + 61 + 12 + (bar ? 50 : nStatus ? 30 : 0);
+      const top = flat ? 24 : side ? 2 * E : 2 * E + headH + 12 + (bar ? 50 + 21 * (lines2.length - 1) : nStatus ? 30 : 0);
       const k = Math.min(list.length, fits(H - top, flat ? 48 : small ? (lines === 1 ? 44 : 62) : tight && side ? 96 : tight ? 76 : 62, ctx));
       const row = (i, t) => {
-        const armed = armedOn(t.id), says = (armed ? "Tap again, done: " : "Done: ") + t.title, [meta, tone] = metaOf(t);
+        const armed = armedOn(t.id), says = (armed ? "Confirmar conclusão: " : "Concluir: ") + t.title, [meta, tone] = metaOf(t);
         const ctl = small ? null : (tight && !side) || flat ? disc("check", says, action("done", { id: t.id }), armed ? K.accent : K.box, armed ? K.onAccent : K.ink)
           : (armed ? Button : OutlinedButton)(M.width(84).height(32).semantics({ contentDescription: says }), { onClick: action("done", { id: t.id }), shape: CircleShape, contentPadding: PaddingValues({ horizontal: 8 }),
-              ...(armed ? { colors: ButtonDefaults.buttonColors({ containerColor: K.accent, contentColor: K.onAccent }) } : { border: BorderStroke(1, K.line), colors: ButtonDefaults.outlinedButtonColors({ contentColor: K.ink }) }) }, say(armed ? "Tap again" : "Done", 13, Medium));
+              ...(armed ? { colors: ButtonDefaults.buttonColors({ containerColor: K.accent, contentColor: K.onAccent }) } : { border: BorderStroke(1, K.line), colors: ButtonDefaults.outlinedButtonColors({ contentColor: K.ink }) }) }, say(armed ? "Confirmar" : "Concluir", 13, Medium));
         const title = Row(M.fillMaxWidth(), { horizontalArrangement: Arrangement.spacedBy(4) },
-          t.star && starIcon ? Icon("starFilled", M.size(20), { tint: K.gold, contentDescription: "Starred" }) : null, say(t.title, 13, SemiBold, K.ink, M.weight(1).padding({ end: 4 }), { maxLines: lines }));
+          t.star && starIcon ? Icon("starFilled", M.size(20), { tint: K.gold, contentDescription: "Destaque" }) : null, say(t.title, 13, SemiBold, K.ink, M.weight(1).padding({ end: 4 }), { maxLines: lines }));
         const open = M.fillMaxWidth().fillParentMaxHeight(1 / k).clickable(openUrl(TASKS));
-        // Small: no Done (no room). Wide but narrow: the date on its own line, Done in words under it.
+        // Small: no Concluir (no room). Wide but narrow: the date on its own line, Concluir in words under it.
         if (small) return Column(open, { verticalArrangement: Arrangement.spacedBy(4, middle) }, title, meta ? say(meta, 13, Normal, tone, M, { maxLines: 2 }) : null);
         if (tight && side) return Column(open, { verticalArrangement: Arrangement.spacedBy(4, middle) }, title, meta ? say(meta, 13, Normal, tone) : null, Row(M.fillMaxWidth(), { horizontalArrangement: Arrangement.End }, ctl));
         if (tight) return Column(open, { verticalArrangement: Arrangement.spacedBy(4, middle) }, title,

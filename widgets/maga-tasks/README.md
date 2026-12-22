@@ -1,51 +1,58 @@
-# Magá Tasks — Android Home Screen widget
+# Tarefas Magá: widget da tela inicial do Android
 
-Source of the **Magá Tasks** widget built with Claude (Android Home Screen widgets, beta).
-It shows the open tasks of the shared Magá checklist (the same list as `tarefas.html`),
-lets you mark one done, and opens `tarefas.html` when you tap a task.
+Código do widget **Tarefas Magá**, feito com o Claude (widgets da tela inicial do Android, em beta).
+Ele mostra as tarefas abertas da lista compartilhada da Magá (a mesma do `tarefas.html`),
+deixa concluir uma tarefa e abre o `tarefas.html` quando você toca numa tarefa.
+Textos e datas são sempre em português (pt-BR).
 
-Claude widgets can't be shared directly, so each person builds their own copy from
-this folder. This folder is the source of truth: when the widget changes, update these
-files and everyone rebuilds from here.
+Widgets do Claude não podem ser compartilhados diretamente, então cada pessoa gera a
+própria cópia a partir desta pasta. Esta pasta é a fonte da verdade: quando o widget muda,
+estes arquivos são atualizados e cada um regenera o seu a partir daqui.
 
-## Files
+## Arquivos
 
-| File | What it is |
+| Arquivo | O que é |
 |---|---|
-| `widget.js` | The widget code (layout, colors, data loading, Done action) |
-| `widget.json` | Name, look, allowed hosts (`sbralg.github.io`) and the connector it uses |
+| `widget.js` | O código do widget (layout, cores, carga dos dados, ação Concluir) |
+| `widget.json` | Nome, aparência, host permitido (`sbralg.github.io`) e o conector usado |
 
-## What it needs
+## O que precisa
 
-- A Claude **Pro, Max or Ultra** plan (widgets are in beta on those plans).
-- The latest **Claude app on Android 12 or later**, with Android System WebView 140 or later.
-- The **Home MCP Connector** connected to *your own* Claude account, with these tools on:
-  - `maga_list_tasks` (reads the task list)
-  - `maga_complete_task` (marks a task done)
+- Um plano **Pro, Max ou Ultra** do Claude (widgets estão em beta nesses planos).
+- O **app do Claude atualizado, no Android 12 ou mais novo**, com o Android System WebView 140 ou mais novo.
+- O conector MCP da Magá ligado na **sua própria** conta do Claude, com estas ferramentas ativas:
+  - `maga_list_tasks` (lê a lista de tarefas)
+  - `maga_complete_task` (marca uma tarefa como concluída)
 
-  The widget calls the connector of the account it lives in, so your token must reach the
-  Magá tasks. If it points at the shared checklist, a task marked Done on one phone
-  disappears on the other too.
+  O widget usa o conector da conta onde ele está, então o seu token precisa chegar às tarefas da Magá.
+  Se ele apontar para a lista compartilhada, uma tarefa concluída num celular some no outro também.
 
-## Get your own copy
+### O nome do conector muda por conta
 
-On your Android phone, open a new chat in the Claude app and send:
+O `widget.json` traz `"connector": {"name": "Home MCP Connector", ...}`, que é o nome na conta do
+Alexandre. O celular procura o conector **por esse nome** na lista da sua conta. Se na sua conta
+ele tem outro nome (por exemplo, "Magá MCP"), o Claude troca o nome ao gerar a sua cópia. Basta
+dizer qual é, ou ele confere na sua lista de conectores.
 
-> Make me an Android widget from the code in sbralg/maga-web/widgets/maga-tasks
+## Gerar a sua cópia
 
-Claude reads these two files, checks and builds the widget, and asks you to allow the
-Home MCP Connector. Then tap **Allow** and **Add to home screen** on the widget's card.
+No celular Android, abra uma conversa nova no app do Claude e envie:
 
-## Get an update
+> Crie um widget Android a partir do código em sbralg/maga-web/widgets/maga-tasks. Na minha conta o conector se chama "<nome do seu conector>".
 
-After these files change (merged to `main`), send this in a chat on your phone:
+O Claude lê os dois arquivos, verifica e gera o widget, e pede para você permitir o conector.
+Depois toque em **Permitir** e em **Adicionar à tela inicial** no cartão do widget.
 
-> Update my Magá Tasks widget from sbralg/maga-web/widgets/maga-tasks
+## Receber uma atualização
 
-If the widget shows **Allow** or **Update**, the old version stays until you tap it.
+Depois que estes arquivos mudarem (merge na `main`), envie numa conversa no celular:
 
-## Changing the widget
+> Atualize meu widget Tarefas Magá a partir de sbralg/maga-web/widgets/maga-tasks, mantendo o nome do meu conector.
 
-Change it through Claude (it runs the widget checker and renders every size before
-publishing), then copy the new `widget.js` and `widget.json` here. Editing by hand works
-too, but nothing checks the layout until someone rebuilds it in Claude.
+Se o widget mostrar **Permitir** ou **Atualizar**, a versão antiga continua até você tocar.
+
+## Alterar o widget
+
+Faça a mudança pelo Claude (ele roda o verificador do widget e desenha todos os tamanhos antes
+de salvar) e depois copie os novos `widget.js` e `widget.json` para cá. Editar à mão também
+funciona, mas nada confere o layout até alguém regenerar o widget no Claude.
