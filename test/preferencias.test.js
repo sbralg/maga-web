@@ -931,6 +931,30 @@ async function withPrefsFake(ctx, opts = {}) {
     await ctx.close();
   }
 
+  // --- 6j. ?tab=whatsapp#bypass (the link send_message's refusal carries)
+  // opens the WhatsApp tab with the bypass block on screen, and consumes
+  // the hash; an unknown tab falls back to Conta.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 360, height: 640 } });
+    await withPrefsFake(ctx, {
+      prefsOverrides: { allowlistBypass: { active: false, until: null, durations: ['1h', '4h', '8h', '1d', '1w'] } },
+    });
+    const page = await ctx.newPage();
+    await page.goto(ORIGIN + '/preferencias.html');
+    await seed(page, { pass: 'x', token: 'tok-1' });
+    await page.goto(ORIGIN + '/preferencias.html?tab=whatsapp#bypass');
+    await page.waitForSelector('#wa-bypass-on', { timeout: 6000 });
+    const active = await page.$eval('.tab-btn.active', b => b.dataset.tab);
+    check('?tab=whatsapp opens the WhatsApp tab, got ' + active, active === 'whatsapp');
+    const inView = await page.$eval('#wa-bypass-box', el => { const r = el.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; });
+    check('#bypass scrolls the bypass block into view', inView);
+    check('the #bypass hash is consumed, ?tab kept, got ' + page.url(), page.url().endsWith('preferencias.html?tab=whatsapp'));
+    await page.goto(ORIGIN + '/preferencias.html?tab=nope');
+    await page.waitForSelector('#f-displayName', { timeout: 6000 });
+    check('an unknown ?tab falls back to Conta', await page.$eval('.tab-btn.active', b => b.dataset.tab) === 'conta');
+    await ctx.close();
+  }
+
   // --- 7. a 400 invalid_preference on rateLimits ---------------------------
   // limitRow() (the markup for each rate-limit row) never emits a `.err`
   // element, so saveSection()'s `[data-field="..."] .err` lookup found no

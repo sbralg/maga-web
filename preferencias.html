@@ -328,16 +328,39 @@ function tabPanel(id, active, inner){
   return '<div class="tab-panel" data-tab-panel="' + id + '"' + (active ? "" : " hidden") + '>' + inner + '</div>';
 }
 
+function selectTab(id){
+  const btn = document.querySelector('.tab-btn[data-tab="' + CSS.escape(id) + '"]');
+  if(!btn) return false;
+  document.querySelectorAll(".tab-btn").forEach(b => { b.classList.remove("active"); b.setAttribute("aria-selected", "false"); });
+  btn.classList.add("active");
+  btn.setAttribute("aria-selected", "true");
+  document.querySelectorAll(".tab-panel").forEach(p => { p.hidden = (p.dataset.tabPanel !== id); });
+  return true;
+}
+
 function wireTabs(){
-  const btns = [...document.querySelectorAll(".tab-btn")];
-  btns.forEach(btn => {
-    btn.addEventListener("click", () => {
-      btns.forEach(b => { b.classList.remove("active"); b.setAttribute("aria-selected", "false"); });
-      btn.classList.add("active");
-      btn.setAttribute("aria-selected", "true");
-      document.querySelectorAll(".tab-panel").forEach(p => { p.hidden = (p.dataset.tabPanel !== btn.dataset.tab); });
-    });
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => selectTab(btn.dataset.tab));
   });
+}
+
+// A link like preferencias.html?tab=whatsapp#bypass (mcp-server puts one in
+// send_message's allow-list refusal, for people who only meet this page
+// through Claude) opens that tab and scrolls to the anchor. Applied on the
+// first full render only, so a later re-render (after an import, say)
+// doesn't yank the person back. The hash is consumed so a reload doesn't
+// scroll again; ?tab stays, which also brings a re-auth trip back here.
+let requestedTabApplied = false;
+function applyRequestedTab(){
+  if(requestedTabApplied) return;
+  requestedTabApplied = true;
+  const tab = new URLSearchParams(location.search).get("tab");
+  if(!tab || !selectTab(tab)) return;
+  const anchor = location.hash === "#bypass" ? document.getElementById("wa-bypass-box") : null;
+  if(anchor){
+    anchor.scrollIntoView({ block: "center" });
+    history.replaceState(null, "", location.pathname + location.search);
+  }
 }
 
 function render(){
@@ -544,6 +567,7 @@ function render(){
   });
   wireAllowlists();
   wireAllowlistBypass();
+  applyRequestedTab();
   wirePassword();
   wireBackup();
   wireDailySummaryTab();

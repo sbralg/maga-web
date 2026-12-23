@@ -198,5 +198,8 @@ async function importPreferences(payload){
 function startPreferencesReauth(){
   const back = new URL(location.href);
   back.searchParams.set("reauth", "1");
+  // Come back to the tab the person was on, not the first one.
+  const activeTab = document.querySelector(".tab-btn.active");
+  if(activeTab) back.searchParams.set("tab", activeTab.dataset.tab);
   location.href = MCP_BASE + "/logout?return=" + encodeURIComponent(back.href);
 }
