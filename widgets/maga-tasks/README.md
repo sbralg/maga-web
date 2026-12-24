@@ -1,9 +1,23 @@
 # Tarefas Magá: widget da tela inicial do Android
 
 Código do widget **Tarefas Magá**, feito com o Claude (widgets da tela inicial do Android, em beta).
-Ele mostra as tarefas abertas da lista compartilhada da Magá (a mesma do `tarefas.html`),
-deixa concluir uma tarefa e abre o `tarefas.html` quando você toca numa tarefa.
-Textos e datas são sempre em português (pt-BR).
+Ele mostra as tarefas abertas da lista compartilhada da Magá (a mesma do `tarefas.html`)
+e deixa concluir uma tarefa. Textos e datas são sempre em português (pt-BR).
+
+### Links
+
+- **Tocar numa tarefa** abre `tarefas.html?id=<id da tarefa>`, e a página abre direto no
+  modal de edição daquela tarefa (o `consumeDeepLink()` do `tarefas.html`). Se a tarefa já
+  foi concluída, a página avisa "Tarefa não encontrada".
+- **Tocar na contagem, no status ou na barra** (e no quadro "Tudo feito" da lista vazia)
+  abre `tarefas.html` no topo.
+- Antes de abrir, o app do Claude sempre mostra o endereço e pede confirmação. Isso vale para
+  todo widget com conector e não dá para desligar.
+- Para o link abrir no app da Magá, e não no navegador, a Magá precisa estar **instalada pelo
+  Chrome** (menu ⋮ → **Instalar app**, não "Adicionar à tela inicial"), com **Abrir links
+  compatíveis** ligado em Configurações → Apps → Magá → Abrir por padrão (no Samsung:
+  Definir como padrão).
+- Um toque nas bordas finas do widget, fora dessas áreas, ainda abre o app do Claude.
 
 Widgets do Claude não podem ser compartilhados diretamente, então cada pessoa gera a
 própria cópia a partir desta pasta. Esta pasta é a fonte da verdade: quando o widget muda,
@@ -13,7 +27,7 @@ estes arquivos são atualizados e cada um regenera o seu a partir daqui.
 
 | Arquivo | O que é |
 |---|---|
-| `widget.js` | O código do widget (layout, cores, carga dos dados, ação Concluir) |
+| `widget.js` | O código do widget (layout, cores, carga dos dados, ação Concluir, links) |
 | `widget.json` | Nome, aparência, host permitido (`sbralg.github.io`) e o conector usado |
 
 ## O que precisa
