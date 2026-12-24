@@ -27,7 +27,7 @@ const { chromium } = loadPlaywright();
 const WEB_DIR = path.resolve(__dirname, '..');
 const SHOTS = fs.mkdtempSync(path.join(os.tmpdir(), 'index-test-'));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript',
-                '.css': 'text/css', '.png': 'image/png' };
+                '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml' };
 
 function serve() {
   return new Promise(resolve => {
@@ -177,6 +177,14 @@ const SUMMARY_OK = {
   check('no stat line renders when the summary call fails, got: ' +
       await page.textContent('.tile[data-page="tarefas"] .tile-stat'),
     (await page.textContent('.tile[data-page="tarefas"] .tile-stat')) === '');
+  check('the WhatsMagá tile opens the app and shows its own icon',
+    (await page.getAttribute('.tile[data-page="whatsmaga"]', 'href')) === 'https://mcp-jump-host.duiker-ghost.ts.net:8443/' &&
+    (await page.$eval('.tile[data-page="whatsmaga"] img', i => i.complete && i.naturalWidth > 0)));
+  await page.setViewportSize({ width: 320, height: 640 });
+  check('its name stays on one line on a 320px phone', await page.$eval('.tile[data-page="whatsmaga"] .label', el => {
+    const r = document.createRange(); r.selectNodeContents(el);
+    return r.getClientRects().length === 1 && el.scrollWidth <= el.parentElement.clientWidth - 32;
+  }));
   check('the tarefas tile is still a real, working link to tarefas.html',
     (await page.getAttribute('.tile[data-page="tarefas"]', 'href')) === 'tarefas.html');
   check('no native dialog fired for the failed background fetch', !dialogFired);

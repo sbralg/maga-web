@@ -238,6 +238,7 @@ async function seedEnv(page, { envId, defaultEnv, menuHidden, landingPage } = {}
     const tiles = await page.$$eval('.tile .label', els => els.map(el => el.textContent));
     check('Hoje is not a dashboard tile on a non-default env, got: ' + JSON.stringify(tiles), !tiles.includes('Hoje'));
     check('Tarefas is not a dashboard tile on a non-default env, got: ' + JSON.stringify(tiles), !tiles.includes('Tarefas'));
+    check('WhatsMagá is not a dashboard tile on a non-default env', !tiles.includes('WhatsMagá'));
     check('Notas is not a dashboard tile on a non-default env, got: ' + JSON.stringify(tiles), !tiles.includes('Notas'));
     check('Notícias is not a dashboard tile on a non-default env, got: ' + JSON.stringify(tiles), !tiles.includes('Notícias'));
     check('Produção-group tiles are unaffected, got: ' + JSON.stringify(tiles), tiles.includes('Insumos'));

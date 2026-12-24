@@ -1733,6 +1733,8 @@ async function withPrefsFake(ctx, opts = {}) {
       await page.$('[data-env="dev"] [data-hide="preferencias"]') === null);
     check('an ordinary page IS offered as hideable, unchecked by default',
       await page.$eval('[data-env="dev"] [data-hide="eventos"]', el => el.checked) === false);
+    check('WhatsMagá, a separate app, is not offered as landing page',
+      await page.$('#f-landing-dev option[value="whatsmaga"]') === null);
     check('the landing-page select defaults to home', await page.$eval('#f-landing-dev', el => el.value) === 'home');
     await ctx.close();
   }

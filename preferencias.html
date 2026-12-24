@@ -1717,9 +1717,9 @@ function envSectionHtml(env, writable, multi){
   const hidden = new Set(eff.menu.hidden || []);
   const rows = hideableMenuItems().map(item =>
     '<label class="checkrow"><input type="checkbox" data-hide="' + esc(item.page) + '"' +
-    (hidden.has(item.page) ? " checked" : "") + '> ' + item.emoji + ' ' + esc(item.label) + '</label>'
+    (hidden.has(item.page) ? " checked" : "") + '> ' + menuIcon(item) + ' ' + esc(item.label) + '</label>'
   ).join("");
-  const options = MENU_ITEMS.map(item =>
+  const options = MENU_ITEMS.filter(item => !item.external).map(item =>
     '<option value="' + esc(item.page) + '"' + (eff.landingPage === item.page ? " selected" : "") + '>' +
     item.emoji + ' ' + esc(item.label) + '</option>'
   ).join("");

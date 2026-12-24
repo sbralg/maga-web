@@ -81,6 +81,7 @@
   .tile:hover{background:rgba(127,127,127,.06);border-color:var(--border-strong)}
   .tile:active{transform:scale(.98)}
   .tile .emoji{font-size:28px;line-height:1}
+  .tile .emoji .menu-icon{width:28px;height:28px;display:block}
   .tile .label{font-size:15px;font-weight:650}
   .tile .desc{font-size:12px;color:var(--muted);line-height:1.35;margin:0}
   /* Filled in best-effort by loadStats() once dashboard_summary answers —
@@ -122,6 +123,7 @@ const TILE_DESC = {
   preferencias: "Ajustes da sua conta",
   hoje: "Resumo da manhã",
   tarefas: "Ações pendentes",
+  whatsmaga: "Suas conversas do WhatsApp",
   notas: "Cadernos e notas",
   noticias: "Manchetes das suas fontes",
   compras: "Listas de compras",
@@ -170,7 +172,7 @@ function render(){
       lastGroup = item.group;
     }
     body += '<a class="tile" href="' + item.href + '" data-page="' + item.page + '">' +
-      '<span class="emoji">' + item.emoji + '</span>' +
+      '<span class="emoji">' + menuIcon(item) + '</span>' +
       '<span class="label">' + esc(item.label) + '</span>' +
       '<p class="desc">' + esc(TILE_DESC[item.page] || "") + '</p>' +
       (STAT_PAGES.indexOf(item.page) !== -1 ? '<p class="tile-stat" hidden></p>' : '') +
@@ -291,7 +293,7 @@ function redirectToLandingPage(){
   const target = currentEnvPrefs().landingPage;
   if(!target || target === "home") return false; // nothing configured, or explicitly the dashboard itself
   const item = MENU_ITEMS.find(i => i.page === target);
-  if(!item) return false; // an unknown/stale page key - fall back to the dashboard rather than a dead link
+  if(!item || item.external) return false; // an unknown/stale page key - fall back to the dashboard rather than a dead link
   location.replace(item.href);
   return true;
 }

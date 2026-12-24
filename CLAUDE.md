@@ -15,6 +15,15 @@ Context file for Claude Code / Claude sessions working on this repo.
 > 2026-12-15). Don't repeat it or design around it. The offline-first prefs
 > cache is still right — for restarts, network trouble and offline phones.
 
+## Status (2026-12-24): link to WhatsMagá
+
+A `whatsmaga` entry under "Dia a dia" (drawer + dashboard tile) opens the
+household's WhatsMagá app, on the MCP host's port 8443, which links back here.
+Menu items may now carry `icon` (an SVG, drawn by `menuIcon()`; the emoji
+stays for plain-text spots) and `external` (not offered or honoured as landing
+page). Like the rest of the group it is hidden outside the default
+environment. New asset `assets/whatsmaga.svg`; `CACHE_NAME` v15 → v16.
+
 ## Status (2026-10-12, latest of all): Hoje dropped from the shortcuts — Android shows only 3
 
 The first real-device check (Samsung launcher) showed Hoje, Tarefas, Notas
