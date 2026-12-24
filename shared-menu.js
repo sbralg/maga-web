@@ -31,6 +31,12 @@ const MENU_ITEMS = [
   { page: "home", href: "index.html?dash=1", emoji: "🏠", label: "Home" },
   { page: "hoje", href: "hoje.html", emoji: "☀️", label: "Hoje", group: "dia" },
   { page: "tarefas", href: "tarefas.html", emoji: "✓", label: "Tarefas", group: "dia" },
+  // A separate app with its own sign-in, on the same host as MCP_BASE
+  // (shared-api.js, loaded first on every page). `icon` is drawn instead of
+  // the emoji wherever markup is allowed; the emoji covers plain-text spots.
+  // `external` keeps it out of the landing-page choice (preferencias.html):
+  // its own "back to Magá" button would only bounce there again.
+  { page: "whatsmaga", href: MCP_BASE + ":8443/", emoji: "💬", icon: "assets/whatsmaga.svg", label: "WhatsMagá", group: "dia", external: true },
   { page: "notas", href: "notas.html", emoji: "🗒️", label: "Notas", group: "dia" },
   { page: "noticias", href: "noticias.html", emoji: "📰", label: "Notícias", group: "dia" },
   { page: "compras", href: "compras.html", emoji: "🛒", label: "Compras", group: "producao" },
@@ -60,6 +66,10 @@ const MENU_ITEMS = [
 // without them, hiding everything would leave no way back to undo it.
 const MENU_ITEMS_NEVER_HIDDEN = new Set(["home", "preferencias"]);
 const ENV_GATED_GROUPS = new Set(["dia"]);
+
+function menuIcon(item){
+  return item.icon ? '<img class="menu-icon" src="' + item.icon + '" alt="">' : item.emoji;
+}
 
 function visibleMenuItems(){
   const items = isDefaultEnv() ? MENU_ITEMS : MENU_ITEMS.filter(item => !ENV_GATED_GROUPS.has(item.group));
@@ -92,8 +102,8 @@ function openMenu(){
     }
     lastGroup = item.group || null;
     const body = item.page === currentPage
-      ? '<span class="menu-item active">' + item.emoji + ' ' + item.label + '</span>'
-      : '<a class="menu-item" href="' + item.href + '">' + item.emoji + ' ' + item.label + '</a>';
+      ? '<span class="menu-item active">' + menuIcon(item) + ' ' + item.label + '</span>'
+      : '<a class="menu-item" href="' + item.href + '">' + menuIcon(item) + ' ' + item.label + '</a>';
     return head + body;
   }).join("");
 
