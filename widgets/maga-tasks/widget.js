@@ -2,10 +2,12 @@ const M = Modifier, { Normal, Medium, SemiBold, Bold } = FontWeight, middle = Al
 // The Magá web app's palette (shared-base.css): cream / warm dark, crimson accent, gold star.
 const K = { ground: ColorProvider("#FAF8F4", "#17120F"), ink: ColorProvider("#1A1A1A", "#F3EDE3"), soft: ColorProvider("#5F6670", "#A99F92"), box: ColorProvider("#E8E2D6", "#372C24"), line: ColorProvider("#A89D8B", "#6A5848"),
   accent: ColorProvider("#9B1C1C", "#C0392F"), onAccent: ColorProvider("#FDF3E7", "#FDF3E7"), red: ColorProvider("#9B1C1C", "#F08A80"), gold: ColorProvider("#B07306", "#EAB308"), goldText: ColorProvider("#8F5D05", "#EAB308") };
+// The tasks page at the top; a task's own link opens its edit modal there (tarefas.html's consumeDeepLink: ?id=<action id>).
 const TASKS = "https://sbralg.github.io/maga-web/tarefas.html", LOC = "pt-BR";
+const taskUrl = id => TASKS + "?id=" + encodeURIComponent(id);
 const edge = ctx => (ctx.width < 150 || ctx.height < 130 ? 16 : 20);
 const say = (text, size, weight, color, m = M, more) => Text(String(text), m, { fontSize: size, fontWeight: weight, color, letterSpacing: 0, maxLines: 1, overflow: TextOverflow.Ellipsis, ...(more?.maxLines > 1 && size < 20 ? { lineHeight: size * 1.3 } : {}), ...more });
-const well = (m, ...kids) => Column(m.background(K.box, RoundedCornerShape(16)).padding({ horizontal: 14, vertical: 12 }), ...kids);
+const well = (m, ...kids) => Column(m.background(K.box, RoundedCornerShape(16)).clickable(openUrl(TASKS)).padding({ horizontal: 14, vertical: 12 }), ...kids);
 const disc = (icon, says, onClick, fill, ink, size = 32) => FilledIconButton(M.size(size), { onClick, colors: IconButtonDefaults.filledIconButtonColors({ containerColor: fill, contentColor: ink }) }, Icon(icon, M.size(20), { bold: true, contentDescription: says }));
 // The count on crimson tiles, one digit a tile. The digit size shrinks to fit the room (3 digits in a narrow column).
 const fitDigits = (n, room, base) => Math.max(14, Math.min(base, Math.floor((room - 3 * (n - 1)) / (0.9 * n))));
@@ -151,7 +153,8 @@ widget = {
               ...(armed ? { colors: ButtonDefaults.buttonColors({ containerColor: K.accent, contentColor: K.onAccent }) } : { border: BorderStroke(1, K.line), colors: ButtonDefaults.outlinedButtonColors({ contentColor: K.ink }) }) }, say(armed ? "Confirmar" : "Concluir", 13, Medium));
         const title = Row(M.fillMaxWidth(), { horizontalArrangement: Arrangement.spacedBy(4) },
           t.star && starIcon ? Icon("starFilled", M.size(20), { tint: K.gold, contentDescription: "Destaque" }) : null, say(t.title, 13, SemiBold, K.ink, M.weight(1).padding({ end: 4 }), { maxLines: lines }));
-        const open = M.fillMaxWidth().fillParentMaxHeight(1 / k).clickable(openUrl(TASKS));
+        // Each row opens its own task on the tasks page.
+        const open = M.fillMaxWidth().fillParentMaxHeight(1 / k).clickable(openUrl(taskUrl(t.id)));
         // Small: no Concluir (no room). Wide but narrow: the date on its own line, Concluir in words under it.
         if (small) return Column(open, { verticalArrangement: Arrangement.spacedBy(4, middle) }, title, meta ? say(meta, 13, Normal, tone, M, { maxLines: 2 }) : null);
         if (tight && side) return Column(open, { verticalArrangement: Arrangement.spacedBy(4, middle) }, title, meta ? say(meta, 13, Normal, tone) : null, Row(M.fillMaxWidth(), { horizontalArrangement: Arrangement.End }, ctl));
@@ -162,13 +165,15 @@ widget = {
       };
       body = LazyColumn(flat || side ? M.weight(1).fillMaxHeight() : M.fillMaxWidth().weight(1), itemsIndexed(list, { key: (i, t) => t.id }, row));
     }
-    // Wide: the count stands beside the rows. Small, tall and large: over them.
+    // The head (count, status, bar) opens the tasks page at the top; refresh stays its own control inside it.
+    const toPage = openUrl(TASKS);
     const root = flat ? Row(M.fillMaxSize().padding({ horizontal: E, vertical: 12 }), { horizontalArrangement: Arrangement.spacedBy(16) },
-        loaded ? Row(M.width(colW), { horizontalArrangement: Arrangement.spacedBy(8) }, Column(M.weight(1), hero), again) : Column(M.width(colW), { verticalArrangement: Arrangement.spacedBy(6) }, hero, again), body)
+        loaded ? Row(M.width(colW).clickable(toPage), { horizontalArrangement: Arrangement.spacedBy(8) }, Column(M.weight(1), hero), again) : Column(M.width(colW).clickable(toPage), { verticalArrangement: Arrangement.spacedBy(6) }, hero, again), body)
       : side ? Row(M.fillMaxSize().padding(E), { horizontalArrangement: Arrangement.spacedBy(16) },
-        Column(M.width(colW).fillMaxHeight(), { verticalArrangement: Arrangement.spacedBy(6) }, hero, statusText, Spacer(M.weight(1)), again), body)
+        Column(M.width(colW).fillMaxHeight().clickable(toPage), { verticalArrangement: Arrangement.spacedBy(6) }, hero, statusText, Spacer(M.weight(1)), again), body)
       : Column(M.fillMaxSize().padding(E), { verticalArrangement: Arrangement.spacedBy(12) },
-        Row(M.fillMaxWidth(), { horizontalArrangement: Arrangement.spacedBy(8), verticalAlignment: Alignment.Top }, Column(M.weight(1), hero), again), bar, statusText, body);
+        Column(M.fillMaxWidth().clickable(toPage), { verticalArrangement: Arrangement.spacedBy(12) },
+          Row(M.fillMaxWidth(), { horizontalArrangement: Arrangement.spacedBy(8), verticalAlignment: Alignment.Top }, Column(M.weight(1), hero), again), bar, statusText), body);
     return Surface({ color: K.ground, contentColor: K.ink }, root);
   },
 };
