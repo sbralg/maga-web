@@ -178,7 +178,7 @@ const SUMMARY_OK = {
       await page.textContent('.tile[data-page="tarefas"] .tile-stat'),
     (await page.textContent('.tile[data-page="tarefas"] .tile-stat')) === '');
   check('the WhatsMagá tile opens the app and shows its own icon',
-    (await page.getAttribute('.tile[data-page="whatsmaga"]', 'href')) === 'https://mcp-jump-host.duiker-ghost.ts.net:8443/' &&
+    (await page.getAttribute('.tile[data-page="whatsmaga"]', 'href')) === 'https://mcp-jump-host.duiker-ghost.ts.net:8443/app/' &&
     (await page.$eval('.tile[data-page="whatsmaga"] img', i => i.complete && i.naturalWidth > 0)));
   await page.setViewportSize({ width: 320, height: 640 });
   check('its name stays on one line on a 320px phone', await page.$eval('.tile[data-page="whatsmaga"] .label', el => {

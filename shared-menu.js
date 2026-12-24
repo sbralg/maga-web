@@ -36,7 +36,7 @@ const MENU_ITEMS = [
   // the emoji wherever markup is allowed; the emoji covers plain-text spots.
   // `external` keeps it out of the landing-page choice (preferencias.html):
   // its own "back to Magá" button would only bounce there again.
-  { page: "whatsmaga", href: MCP_BASE + ":8443/", emoji: "💬", icon: "assets/whatsmaga.svg", label: "WhatsMagá", group: "dia", external: true },
+  { page: "whatsmaga", href: MCP_BASE + ":8443/app/", emoji: "💬", icon: "assets/whatsmaga.svg", label: "WhatsMagá", group: "dia", external: true },
   { page: "notas", href: "notas.html", emoji: "🗒️", label: "Notas", group: "dia" },
   { page: "noticias", href: "noticias.html", emoji: "📰", label: "Notícias", group: "dia" },
   { page: "compras", href: "compras.html", emoji: "🛒", label: "Compras", group: "producao" },
