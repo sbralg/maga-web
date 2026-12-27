@@ -117,7 +117,8 @@ widget = {
     const capLines = lh => Math.max(2, Math.floor((1.6 * H - 60) / (lh * fsc)));
     const list = (bub, m, narrow) => LazyColumn(m, item({ key: "msg" }, Column(M.fillMaxWidth().padding({ bottom: 8 }), bub)), itemsIndexed(stats, { key: (i, st) => i + st.key }, (i, st) => statRow(st, narrow)));
     let root;
-    if (ctx.size === "wide" && flat && !s.byTap) {
+    // Also in a short 4 x 2 (under 190 dp high), where a head would leave the message 2 lines.
+    if (ctx.size === "wide" && (flat || H < 190) && !s.byTap) {
       // 4 x 1: the message alone, in a box as wide and high as the widget. The other parts (M, refresh, numbers, time)
       // stay in the other sizes; a tap anywhere opens Hoje. The font is the largest of 15 to 12 sp at which the whole
       // message fits (the messages run about 130 to 200 characters); past that it ends in dots at 12.
@@ -126,7 +127,17 @@ widget = {
       root = Box(M.fillMaxSize().padding({ horizontal: E, vertical: 8 }),
         Column(M.fillMaxSize().background(K.box, RoundedCornerShape(16)).padding({ horizontal: 12, vertical: 6 }), { verticalArrangement: Arrangement.Center },
           say(text, fs, Normal, K.ink, M, { maxLines: Math.max(1, Math.floor(room / (lh * fsc))), lineHeight: lh })));
+    } else if (ctx.size === "wide" && !flat) {
+      // 4 x 2: the top of the large size. A head (M, "Magá · Resumo do dia", refresh), the bubble under it with the
+      // message at the largest of 17 to 12 sp at which it fits whole, and its time. No numbers: the message is the point.
+      const av = 36, textW = iw - 2 * PAD, room = ih - av - 8 - 8;
+      const [fs, lh] = [[17, 23], [15, 20], [14, 18], [13, 16], [12, 15]].find(([f, l]) => Math.ceil(text.length * 0.55 * f / textW) <= fitLines(room, l, textW)) ?? [12, 15];
+      const head = Row(M.fillMaxWidth(), { horizontalArrangement: Arrangement.spacedBy(10), verticalAlignment: middle },
+        avatar(av), Column(M.weight(1), say("Magá", 15, SemiBold, K.ink), say("Resumo do dia", 13, Normal, K.soft)), again);
+      root = Column(M.fillMaxSize().padding(E), { verticalArrangement: Arrangement.spacedBy(8) }, head,
+        bubble({ text, when, fs, lh, lines: fitLines(room, lh, textW), fill: true, tail: "up", tailAt: av / 2 - 7, m: M.fillMaxWidth().weight(1) }));
     } else if (ctx.size === "wide") {
+      // Landscape flat cell while "Carregar" shows: avatar and button at the start, the message in a list beside them.
       // Avatar and refresh in a column at the start, the bubble beside them with its tail at the avatar.
       // 320 wide or more (not flat): the numbers as a strip under the bubble. Else 1 list.
       const av = flat ? 32 : 48, fs = 13, lh = 17, colW = s.byTap ? 96 : av + 8, textW = iw - colW - 4 - 8 - 2 * PAD, withStrip = !flat && iw >= 320 && stats.length > 0;

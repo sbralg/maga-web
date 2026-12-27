@@ -15,8 +15,9 @@ português (pt-BR). As tarefas ficam no widget de [`../maga-tasks/`](../maga-tas
   msgs · Agenda: 2 eventos hoje · Ações: 8 pendentes"):
   - **Pequeno (2×2):** "M" e Atualizar no topo, o balão embaixo. Mensagem longa: role o widget,
     e os números vêm depois.
-  - **Largo (4×2):** "M" e Atualizar à esquerda, o balão ao lado, e uma faixa com os 4 números
-    embaixo.
+  - **Largo (4×2):** como o topo do grande: "M", "Magá · Resumo do dia" e Atualizar em cima, e
+    o balão embaixo com a mensagem na maior letra (17 a 12) em que ela cabe, e a hora. Sem
+    números: a mensagem é o principal. Num 4×2 baixo (menos de ~190 dp), só a mensagem numa caixa.
   - **Alto (2×4):** "M" no topo, o balão com a mensagem inteira e os números em linhas (role
     para ver todos).
   - **Faixa (4×1):** só a mensagem, numa caixa do tamanho do widget, com a maior letra
