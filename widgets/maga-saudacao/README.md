@@ -19,6 +19,10 @@ português (pt-BR). As tarefas ficam no widget de [`../maga-tasks/`](../maga-tas
     embaixo.
   - **Alto (2×4):** "M" no topo, o balão com a mensagem inteira e os números em linhas (role
     para ver todos).
+  - **Faixa (4×1):** só a mensagem, numa caixa do tamanho do widget, com a maior letra
+    (15 a 12) em que ela cabe inteira. Sem "M", Atualizar, números ou hora: a mensagem é o
+    principal. As mensagens têm cerca de 130 a 200 caracteres; numa faixa estreita a mais
+    longa pode terminar em "…", e um toque abre o `hoje.html`.
   - **Grande (4×4):** "M" com "Magá · Resumo do dia", o balão com a mensagem no maior tamanho de
     letra em que ela cabe inteira (20, 17 ou 15), e os 4 números em quadros 2×2.
 - O "M" vem de `assets/whatsmaga.svg`, desenhado como vetor. Widgets com conector não podem

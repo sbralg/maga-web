@@ -72,6 +72,9 @@ const whenOf = (g, now, zone) => {
   const d = daysUntil(g.at, now, zone), hm = formatOf(LOC, { timeZone: zone, hour: "2-digit", minute: "2-digit" }).format(new Date(g.at));
   return (d === 0 ? "hoje" : d === -1 ? "ontem" : sayDay(dayOf(g.at, zone), LOC, { day: "numeric", month: "short" })) + ", " + hm;
 };
+// Short, for the 4 x 1 line: "10:49" today, "ontem", else "24/12".
+const whenShort = (g, now, zone) => { const at = g.at ?? dayOf(g.date, zone) * DAY, d = daysUntil(g.at ?? g.date, now, zone);
+  return d === 0 && g.at ? formatOf(LOC, { timeZone: zone, hour: "2-digit", minute: "2-digit" }).format(new Date(at)) : d === -1 ? "ontem" : sayDay(dayOf(g.at ?? g.date, zone), LOC, { day: "2-digit", month: "2-digit" }); };
 // Always the last message that loaded: a summary with no message keeps the one before.
 const take = (s, r) => {
   const g = parseSummary(r);
@@ -114,7 +117,16 @@ widget = {
     const capLines = lh => Math.max(2, Math.floor((1.6 * H - 60) / (lh * fsc)));
     const list = (bub, m, narrow) => LazyColumn(m, item({ key: "msg" }, Column(M.fillMaxWidth().padding({ bottom: 8 }), bub)), itemsIndexed(stats, { key: (i, st) => i + st.key }, (i, st) => statRow(st, narrow)));
     let root;
-    if (ctx.size === "wide") {
+    if (ctx.size === "wide" && flat && !s.byTap) {
+      // 4 x 1: the message alone, in a box as wide and high as the widget. The other parts (M, refresh, numbers, time)
+      // stay in the other sizes; a tap anywhere opens Hoje. The font is the largest of 15 to 12 sp at which the whole
+      // message fits (the messages run about 130 to 200 characters); past that it ends in dots at 12.
+      const textW = iw - 24, room = H - 16 - 12;
+      const [fs, lh] = [[15, 19], [14, 18], [13, 16], [12, 15]].find(([f, l]) => Math.ceil(text.length * 0.55 * f / textW) <= Math.floor(room / (l * fsc))) ?? [12, 15];
+      root = Box(M.fillMaxSize().padding({ horizontal: E, vertical: 8 }),
+        Column(M.fillMaxSize().background(K.box, RoundedCornerShape(16)).padding({ horizontal: 12, vertical: 6 }), { verticalArrangement: Arrangement.Center },
+          say(text, fs, Normal, K.ink, M, { maxLines: Math.max(1, Math.floor(room / (lh * fsc))), lineHeight: lh })));
+    } else if (ctx.size === "wide") {
       // Avatar and refresh in a column at the start, the bubble beside them with its tail at the avatar.
       // 320 wide or more (not flat): the numbers as a strip under the bubble. Else 1 list.
       const av = flat ? 32 : 48, fs = 13, lh = 17, colW = s.byTap ? 96 : av + 8, textW = iw - colW - 4 - 8 - 2 * PAD, withStrip = !flat && iw >= 320 && stats.length > 0;
