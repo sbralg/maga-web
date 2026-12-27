@@ -146,6 +146,7 @@ widget = {
             return [list(bubble({ text, when, fs: lfs, lh: llh, lines: Math.min(needLines(text, lfs, textW), capLines(llh)), tail: "up", tailAt: av / 2 - 7, m: M.fillMaxWidth() }), M.fillMaxWidth().weight(1), iw < 150)]; })();
       root = Column(M.fillMaxSize().padding(E), { verticalArrangement: Arrangement.spacedBy(8) }, head, ...body, loadBelow ? again : null);
     }
-    return Surface({ color: K.ground, contentColor: K.ink }, root);
+    // A tap anywhere that is not a control (the M, gaps, edges) falls through to this layer behind all, which opens Hoje.
+    return Surface({ color: K.ground, contentColor: K.ink }, Box(M.fillMaxSize(), Box(M.matchParentSize().clickable(openUrl(HOJE)).semantics({ contentDescription: "Abrir Hoje" })), root));
   },
 };

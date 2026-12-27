@@ -21,7 +21,8 @@ continua no histórico do git, caso alguém prefira um widget só.
   Chrome** (menu ⋮ → **Instalar app**, não "Adicionar à tela inicial"), com **Abrir links
   compatíveis** ligado em Configurações → Apps → Magá → Abrir por padrão (no Samsung:
   Definir como padrão).
-- Um toque nas bordas finas do widget, fora dessas áreas, ainda abre o app do Claude.
+- **Tocar em qualquer espaço vazio** (vãos, bordas) também abre `tarefas.html`: uma camada
+  invisível atrás de tudo recebe esses toques. Só Atualizar e Concluir fazem outra coisa.
 
 Widgets do Claude não podem ser compartilhados diretamente, então cada pessoa gera a
 própria cópia a partir desta pasta. Esta pasta é a fonte da verdade: quando o widget muda,

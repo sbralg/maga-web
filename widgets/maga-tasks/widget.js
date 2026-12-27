@@ -177,6 +177,7 @@ widget = {
         !loaded && s.byTap && W - 2 * E < 220 ? Column(M.fillMaxWidth(), { verticalArrangement: Arrangement.spacedBy(8) }, Column(M.fillMaxWidth().heightIn({ min: 32 }).clickable(toPage), hero), again)
         : Column(M.fillMaxWidth().heightIn({ min: 32 }).clickable(toPage), { verticalArrangement: Arrangement.spacedBy(12) },
           Row(M.fillMaxWidth(), { horizontalArrangement: Arrangement.spacedBy(8), verticalAlignment: Alignment.Top }, Column(M.weight(1), hero), again), bar, statusText), body);
-    return Surface({ color: K.ground, contentColor: K.ink }, root);
+    // A tap anywhere that is not a control or a row (gaps, edges) falls through to this layer behind all, which opens the tasks page.
+    return Surface({ color: K.ground, contentColor: K.ink }, Box(M.fillMaxSize(), Box(M.matchParentSize().clickable(toPage).semantics({ contentDescription: "Abrir Tarefas" })), root));
   },
 };

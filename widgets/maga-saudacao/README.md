@@ -23,8 +23,10 @@ português (pt-BR). As tarefas ficam no widget de [`../maga-tasks/`](../maga-tas
     letra em que ela cabe inteira (20, 17 ou 15), e os 4 números em quadros 2×2.
 - O "M" vem de `assets/whatsmaga.svg`, desenhado como vetor. Widgets com conector não podem
   mostrar imagens, então a foto do avatar não aparece.
-- Tocar no balão ou nos números abre `hoje.html` (com a confirmação de link do app do Claude;
-  veja a seção Links do README de `maga-tasks` para abrir no app da Magá).
+- **Tocar em qualquer parte do widget** (o "M", o balão, os números, os espaços vazios e as
+  bordas) abre `hoje.html`. Só o botão Atualizar faz outra coisa. Os espaços vazios caem numa
+  camada invisível atrás de tudo. O app do Claude pede confirmação do link; veja a seção Links
+  do README de `maga-tasks` para abrir no app da Magá.
 
 ## Arquivos
 
