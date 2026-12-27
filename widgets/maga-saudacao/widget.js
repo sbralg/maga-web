@@ -33,13 +33,14 @@ const bubble = (o) => {
   // The box moves 2 dp over the tail's base, so no seam shows between them.
   return o.tail === "left"
     ? Row(o.m.clickable(openUrl(HOJE)), Canvas(M.size(12, 34), { viewport: [12, 34] }, d => d.drawPath({ path: Path(TAIL_LEFT), color: K.box })), Column(M.weight(1).fillMaxHeight().offset(-2, 0), box))
-    : Column(o.m.clickable(openUrl(HOJE)), Canvas(M.size(36, 16), { viewport: [36, 16] }, d => d.drawPath({ path: Path(tailUp(o.tipX)), color: K.box })), Column((o.fill ? M.fillMaxWidth().weight(1) : M.fillMaxWidth()).offset(0, -2), box));
+    : Column(o.m.clickable(openUrl(HOJE)), Canvas(M.size(36, TAIL_H + 2), { viewport: [36, 22] }, d => d.drawPath({ path: Path(tailUp(o.tipX)), color: K.box })), Column((o.fill ? M.fillMaxWidth().weight(1) : M.fillMaxWidth()).offset(0, -2), box));
 };
 // A comic tail: 2 curves from a base on the box's flat edge (clear of its 16 dp corner) to a tip that leans
 // toward the avatar. Up: base x 19 to 35 on the box's top, tip at tipX (the avatar's middle, less 4). Left: base y 17 to 31.
 const tailUp = tipX => { const t = Math.max(4, Math.min(28, tipX));
   // It curves to the left: the left edge bows out, the right edge sweeps in under it.
-  return "M19 16 C14 13 " + t + " 8 " + t + " 0 C" + (t + 5) + " 9 27 14 35 16 Z"; };
+  return "M20 22 C9 19 " + t + " 13 " + t + " 0 C" + (t + 2) + " 13 25 20 36 22 Z"; };
+const TAIL_H = 20;   // what the up tail adds to the bubble's height (22 drawn, 2 under the box)
 const TAIL_LEFT = "M13 17 C8 17 3 15 0 12 C3 18 8 26 13 31 Z";
 // How many lines a text takes at a font size in a width (0.55 of the size a letter, with some slack).
 const needLines = (text, fs, w) => Math.max(1, Math.ceil(text.length * 0.56 * fs / Math.max(40, w) * 1.03));
@@ -137,12 +138,12 @@ widget = {
     } else if (ctx.size === "wide" && !flat) {
       // 4 x 2: the top of the large size. A head (M, "Magá · Resumo do dia", refresh), the bubble under it with the
       // message at the largest of 17 to 12 sp at which it fits whole, and its time. No numbers: the message is the point.
-      const av = 36, textW = iw - 2 * PAD, room = ih - av - 8 - 8;
+      const av = 36, textW = iw - 2 * PAD, room = ih - av - 8 - TAIL_H;
       const [fs, lh] = [[17, 23], [15, 20], [14, 18], [13, 16], [12, 15]].find(([f, l]) => Math.ceil(text.length * 0.55 * f / textW) <= fitLines(room, l, textW)) ?? [12, 15];
       const head = Row(M.fillMaxWidth(), { horizontalArrangement: Arrangement.spacedBy(10), verticalAlignment: middle },
         avatar(av), Column(M.weight(1), say("Magá", 15, SemiBold, K.ink), say("Resumo do dia", 13, Normal, K.soft)), again);
       root = Column(M.fillMaxSize().padding(E), { verticalArrangement: Arrangement.spacedBy(8) }, head,
-        bubble({ text, when, fs, lh, lines: fitLines(room, lh, textW), fill: true, tail: "up", tipX: av / 2 - 6, m: M.fillMaxWidth().weight(1) }));
+        bubble({ text, when, fs, lh, lines: fitLines(room, lh, textW), fill: true, tail: "up", tipX: av / 2 - 9, m: M.fillMaxWidth().weight(1) }));
     } else if (ctx.size === "wide") {
       // Landscape flat cell while "Carregar" shows: avatar and button at the start, the message in a list beside them.
       // Avatar and refresh in a column at the start, the bubble beside them with its tail at the avatar.
@@ -167,13 +168,13 @@ widget = {
       // Large: the bubble, then 2 x 2 tiles, if the bubble keeps 3 lines or more over them. Else (and in small and tall) 1 list.
       // The tiles keep a fixed height; the bubble takes the rest, at the largest of 20, 17 and 15 sp at which the whole message fits.
       // Tiles need 290 dp of width; narrower large cells take the list.
-      const tilesH = Math.round(2 * 64 * fsc + 8), room = rest - 8 - 12 - tilesH;
+      const tilesH = Math.round(2 * 64 * fsc + 8), room = rest - TAIL_H - 12 - tilesH;
       const [fs, lh] = [[20, 26], [17, 23], [15, 20]].find(([f, l]) => Math.ceil(text.length * 0.52 * f / textW) <= fitLines(room, l, textW)) ?? [15, 20];
       const roomLines = fitLines(room, lh, textW), useTiles = large && iw >= 290 && stats.length > 0 && roomLines >= 3;
       const body = useTiles
-        ? [bubble({ text, when, fs, lh, lines: roomLines, fill: true, tail: "up", tipX: av / 2 - 6, m: M.fillMaxWidth().weight(1) }), tiles(stats, M.fillMaxWidth().height(tilesH).padding({ top: 4 }))]
+        ? [bubble({ text, when, fs, lh, lines: roomLines, fill: true, tail: "up", tipX: av / 2 - 9, m: M.fillMaxWidth().weight(1) }), tiles(stats, M.fillMaxWidth().height(tilesH).padding({ top: 4 }))]
         : (() => { const lfs = textW >= 200 ? 15 : 13, llh = lfs === 15 ? 20 : 17;
-            return [list(bubble({ text, when, fs: lfs, lh: llh, lines: Math.min(needLines(text, lfs, textW), capLines(llh)), tail: "up", tipX: av / 2 - 6, m: M.fillMaxWidth() }), M.fillMaxWidth().weight(1), iw < 150)]; })();
+            return [list(bubble({ text, when, fs: lfs, lh: llh, lines: Math.min(needLines(text, lfs, textW), capLines(llh)), tail: "up", tipX: av / 2 - 9, m: M.fillMaxWidth() }), M.fillMaxWidth().weight(1), iw < 150)]; })();
       root = Column(M.fillMaxSize().padding(E), { verticalArrangement: Arrangement.spacedBy(8) }, head, ...body, loadBelow ? again : null);
     }
     // A tap anywhere that is not a control (the M, gaps, edges) falls through to this layer behind all, which opens Hoje.
