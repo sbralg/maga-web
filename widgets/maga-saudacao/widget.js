@@ -12,13 +12,12 @@ const HOJE = "https://sbralg.github.io/maga-web/hoje.html", LOC = "pt-BR", SUM =
 // Before the first summary loads: the Hoje page's own fallback line.
 const FALLBACK = "Bom dia! Que o dia renda coisas boas por aqui. 💛";
 // maga_daily_summary answers "Daily summary for YYYY-MM-DD (generated <ISO time>)" then the JSON payload.
-// saudacao is the message; resumo_triagem ("E-mail: 24 · WhatsApp: 170 msgs · ...") gives the day's numbers.
+// saudacao is the message.
 const parseSummary = r => {
   const t = typeof r.text === "string" ? r.text : "", d = t.match(/summary for (\d{4}-\d{2}-\d{2})/), g = t.match(/generated (\d{4}-\d{2}-\d{2}T[\d:.]+(?:Z|[+-]\d{2}:\d{2}))/), a = t.indexOf("{"), b = t.lastIndexOf("}");
   if (!d || a < 0 || b < a) throw new Error("maga_daily_summary gave another shape");
-  const p = JSON.parse(t.slice(a, b + 1)), tri = typeof p.resumo_triagem === "string" ? p.resumo_triagem : "";
-  const stats = tri.split("·").map(part => { const m = part.match(/^\s*([^:]{1,20}):\s*(\d[\d.]*)\s*(.*)$/); return m ? { key: m[1].trim(), n: m[2], sub: m[3].trim().slice(0, 24) } : null; }).filter(Boolean).slice(0, 4);
-  return { date: d[1], at: g ? Date.parse(g[1]) || null : null, text: typeof p.saudacao === "string" ? p.saudacao.trim().slice(0, 400) : "", stats };
+  const p = JSON.parse(t.slice(a, b + 1));
+  return { date: d[1], at: g ? Date.parse(g[1]) || null : null, text: typeof p.saudacao === "string" ? p.saudacao.trim().slice(0, 400) : "" };
 };
 // Magá's "M", from assets/whatsmaga.svg (a widget with a connector can show no photo), in a 96 viewport, on a crimson disc.
 const MPATH = "M58.6 20.3C58.6 20.3 56.8 19.6 56.8 19.6 56.8 19.6 54.1 19.6 54.1 19.6 54.1 19.6 52.8 19.8 52.5 20.1 52.1 20.3 52.6 17.5 51.5 21.2 50.3 24.9 44.3 46.7 44.3 46.7 44.3 46.7 40.4 27.3 39.6 23.9 38.8 20.6 39 23.1 38.6 22.8 38.3 22.6 37 22.1 37 22.1 37 22.1 34.2 22 34.2 22 34.2 22 32.8 22.6 32.8 22.6 32.8 22.6 29.3 39.6 28.3 43.8 27.3 47.9 26.7 49.7 25.7 52.2 24.7 54.7 21.1 61.7 21.1 61.7 21.1 61.7 21.5 63.1 21.5 63.1 21.5 63.1 23.1 63.9 23.1 63.9 23.1 63.9 25.3 63.8 25.3 63.8 25.3 63.8 26.7 63.1 26.7 63.1 26.7 63.1 27.4 62.7 27.9 61.5 28.4 60.2 30.3 54.3 30.3 54.3 30.3 54.3 33.9 43.7 33.9 43.7 33.9 43.7 34.8 54.6 34.8 54.6 34.8 54.6 35.4 59.7 35.8 60.8 36.2 61.9 36.7 61.9 37.6 62.2 38.4 62.5 41.7 63 41.7 63 41.7 63 43.8 62.9 43.8 62.9 43.8 62.9 45.9 62.1 46.3 61.8 46.8 61.5 46.2 64.5 47 60.6 47.9 56.7 52.4 33.9 52.4 33.9 52.4 33.9 53.2 38 53.2 38 53.2 38 54.7 55.7 55 59.2 55.4 62.7 55.6 62.3 56 63.1 56.4 63.9 57.9 64.8 57.9 64.8 57.9 64.8 60.6 65.5 60.6 65.5 60.6 65.5 66.4 65.2 66.4 65.2 66.4 65.2 68.2 64.6 68.2 64.6 68.2 64.6 70 63.3 70 63.3 70 63.3 71.4 60 71.4 60 71.4 60 74.9 45.3 74.9 45.3 74.9 45.3 74.3 44.4 74.1 44.4 73.9 44.3 73.9 42.9 73.2 44.9 72.5 46.9 70.1 57.2 69.2 58.6 68.3 60 66.9 54.8 66.9 54.8 66.9 54.8 60.7 27.1 59.6 22.3 58.4 17.5 58.6 20.3 58.6 20.3Z";
@@ -50,21 +49,6 @@ const TAIL_H = 20;   // what the up tail adds to the bubble's height (22 drawn, 
 const TAIL_LEFT = "M13 17 C8 17 3 15 0 12 C3 18 8 26 13 31 Z";
 // How many lines a text takes at a font size in a width (0.55 of the size a letter, with some slack).
 const needLines = (text, fs, w) => Math.max(1, Math.ceil(text.length * 0.56 * fs / Math.max(40, w) * 1.03));
-// THE DAY'S NUMBERS (one tap opens Hoje). Large: 2 x 2 tiles. Tall: 1 line each in a box. Wide: a strip of 4 under the bubble.
-const tile = st => Row(M.weight(1).fillMaxHeight().background(K.box, RoundedCornerShape(z(16))).padding({ horizontal: z(12), vertical: z(8) }), { horizontalArrangement: Arrangement.spacedBy(z(8)), verticalAlignment: middle },
-  say(st.n, 20, Bold, K.num, M, { fontFeatureSettings: "tnum" }),
-  Column(M.weight(1), { verticalArrangement: Arrangement.spacedBy(z(2)) }, say(st.key, 13, SemiBold, K.ink), st.sub ? say(st.sub, 13, Normal, K.soft, M, { maxLines: 2 }) : null));
-const tiles = (stats, m) => Column(m.clickable(openUrl(HOJE)), { verticalArrangement: Arrangement.spacedBy(z(8)) },
-  [0, 2].filter(i => stats[i]).map(i => Row(M.fillMaxWidth().weight(1), { horizontalArrangement: Arrangement.spacedBy(z(8)) }, tile(stats[i]), stats[i + 1] ? tile(stats[i + 1]) : Spacer(M.weight(1)))));
-// A row of the list: the number beside its words, or over them in a narrow cell.
-const statRow = (st, narrow) => narrow
-  ? Column(M.fillMaxWidth().heightIn({ min: z(44) }).clickable(openUrl(HOJE)).padding({ vertical: z(4) }), { verticalArrangement: Arrangement.spacedBy(z(2), middle) },
-      say(st.n, 20, Bold, K.num, M, { fontFeatureSettings: "tnum" }), say(st.key, 13, SemiBold, K.ink), st.sub ? say(st.sub, 13, Normal, K.soft, M, { maxLines: 2 }) : null)
-  : Row(M.fillMaxWidth().heightIn({ min: z(44) }).clickable(openUrl(HOJE)), { horizontalArrangement: Arrangement.spacedBy(z(10)), verticalAlignment: middle },
-      say(st.n, 20, Bold, K.num, M.width(z(44)), { fontFeatureSettings: "tnum" }),
-      Column(M.weight(1), { verticalArrangement: Arrangement.spacedBy(z(2)) }, say(st.key, 13, SemiBold, K.ink), st.sub ? say(st.sub, 13, Normal, K.soft, M, { maxLines: 2 }) : null));
-const strip = (stats, m) => Row(m.clickable(openUrl(HOJE)), { horizontalArrangement: Arrangement.spacedBy(z(8)) },
-  stats.map(st => Column(M.weight(1), { verticalArrangement: Arrangement.spacedBy(z(0)) }, say(st.n, 17, Bold, K.num, M, { fontFeatureSettings: "tnum" }), say(st.key, 11, Medium, K.soft))));
 // DATES (copied from start.js)
 const DAY = 86400000;
 const dayAt = (year, month, day) => Date.UTC(year, month - 1, day) / DAY;
@@ -120,21 +104,21 @@ widget = {
     Z = zOf(ctx);
     const W = ctx.width / Z, H = ctx.height / Z, s = ctx.state, now = ctx.now, zone = ctx.timeZone, fsc = Math.min(ctx.fontScale, 1.3);
     const E = W < 150 || H < 130 ? 16 : 20, iw = W - 2 * E, ih = H - 2 * E, flat = H < 160;
-    const g = s.greet, text = g ? g.text : FALLBACK, when = g ? whenOf(g, now, zone) : null, stats = g ? g.stats : [];
+    const g = s.greet, text = g ? g.text : FALLBACK, when = g ? whenOf(g, now, zone) : null;
     const armed = !!s.armed && s.armed.until > now;
     const again = s.byTap ? Button(M.height(z(32)), { onClick: action("refresh"), shape: CircleShape, colors: ButtonDefaults.buttonColors({ containerColor: RED, contentColor: K.onAccent }), contentPadding: PaddingValues({ horizontal: z(12) }) }, say(armed ? "Confirmar" : "Carregar", 13, SemiBold))
       : disc("arrowClockwise", "Atualizar", action("refresh"), K.box, K.ink);
     // Lines that fit in a height for the text (bubble padding and the time line, 1 or 2 lines, taken off).
     const timeH = w => (when ? 3 + 14 * Math.min(2, needLines(when, 11, w)) * fsc : 0);
     const fitLines = (room, lh, w) => Math.max(1, Math.floor((room - 16 - timeH(w)) / (lh * fsc)));
-    // Where the room is short: the whole message and then the day's numbers, in 1 list that scrolls.
+    // Where the room is short for the whole message: the bubble in a list that scrolls.
     // In a list the bubble is at most about 1.6 x the cell high; past that it ends in dots, and a tap opens Hoje.
     const capLines = lh => Math.max(2, Math.floor((1.6 * H - 60) / (lh * fsc)));
-    const list = (bub, m, narrow) => LazyColumn(m, item({ key: "msg" }, Column(M.fillMaxWidth().padding({ bottom: z(8) }), bub)), itemsIndexed(stats, { key: (i, st) => i + st.key }, (i, st) => statRow(st, narrow)));
+    const list = (bub, m, narrow) => LazyColumn(m, item({ key: "msg" }, Column(M.fillMaxWidth().padding({ bottom: z(8) }), bub)));
     let root;
     // Also in a short 4 x 2 (under 190 dp high), where a head would leave the message 2 lines.
     if (ctx.size === "wide" && (flat || H < 190) && !s.byTap) {
-      // 4 x 1: the message alone, in a box as wide and high as the widget. The other parts (M, refresh, numbers, time)
+      // 4 x 1: the message alone, in a box as wide and high as the widget. The other parts (M, refresh, time)
       // stay in the other sizes; a tap anywhere opens Hoje. The font is the largest of 15 to 12 sp at which the whole
       // message fits (the messages run about 130 to 200 characters); past that it ends in dots at 12.
       const textW = iw - 24, room = H - 16 - 12;
@@ -144,7 +128,7 @@ widget = {
           say(text, fs, Normal, K.ink, M, { maxLines: Math.max(1, Math.floor(room / (lh * fsc))), lineHeight: z(lh) })));
     } else if (ctx.size === "wide" && !flat) {
       // 4 x 2: the top of the large size. A head (M, "Magá · Resumo do dia", refresh), the bubble under it with the
-      // message at the largest of 17 to 12 sp at which it fits whole, and its time. No numbers: the message is the point.
+      // message at the largest of 17 to 12 sp at which it fits whole, and its time.
       const av = 36, textW = iw - 2 * PAD, room = ih - av - 8 - TAIL_H;
       const [fs, lh] = [[17, 23], [15, 20], [14, 18], [13, 16], [12, 15]].find(([f, l]) => Math.ceil(text.length * 0.55 * f / textW) <= fitLines(room, l, textW)) ?? [12, 15];
       const head = Row(M.fillMaxWidth(), { horizontalArrangement: Arrangement.spacedBy(z(10)), verticalAlignment: middle },
@@ -154,16 +138,12 @@ widget = {
     } else if (ctx.size === "wide") {
       // Landscape flat cell while "Carregar" shows: avatar and button at the start, the message in a list beside them.
       // Avatar and refresh in a column at the start, the bubble beside them with its tail at the avatar.
-      // 320 wide or more (not flat): the numbers as a strip under the bubble. Else 1 list.
-      const av = flat ? 32 : 48, fs = 13, lh = 17, colW = s.byTap ? 96 : av + 8, textW = iw - colW - 4 - 8 - 2 * PAD, withStrip = !flat && iw >= 320 && stats.length > 0;
-      const lines = Math.min(needLines(text, fs, textW), fitLines((flat ? H - 24 : ih) - (withStrip ? 8 + 36 * fsc : 0), lh, textW));
+      const av = flat ? 32 : 48, fs = 13, lh = 17, colW = s.byTap ? 96 : av + 8, textW = iw - colW - 4 - 8 - 2 * PAD;
       root = Row(M.fillMaxSize().padding(flat ? { horizontal: z(E), vertical: z(12) } : z(E)), { horizontalArrangement: Arrangement.spacedBy(z(4)) },
         Column(M.width(z(colW)).fillMaxHeight(), { verticalArrangement: Arrangement.spacedBy(z(8)) }, avatar(av), Spacer(M.weight(1)), again),
-        withStrip ? Column(M.weight(1).fillMaxHeight(), { verticalArrangement: Arrangement.spacedBy(z(8)) },
-            bubble({ text, when, fs, lh, lines, tail: "left", fill: true, m: M.fillMaxWidth().weight(1) }), strip(stats, M.fillMaxWidth().padding({ start: z(20) })))
-          : list(bubble({ text, when, fs, lh, lines: Math.min(needLines(text, fs, textW), capLines(lh)), tail: "left", m: M.fillMaxWidth() }), M.weight(1).fillMaxHeight(), textW < 150));
+        list(bubble({ text, when, fs, lh, lines: Math.min(needLines(text, fs, textW), capLines(lh)), tail: "left", m: M.fillMaxWidth() }), M.weight(1).fillMaxHeight(), textW < 150));
     } else {
-      // Small, tall and large: a head (avatar, name in large, refresh), the bubble under it (tail up at the avatar), then the numbers.
+      // Small, tall and large: a head (avatar, name in large, refresh), the bubble under it (tail up at the avatar).
       const large = ctx.size === "large", av = large ? 52 : ctx.size === "tall" ? 44 : 36, textW = iw - 2 * PAD;
       // "Carregar" (a server that does not mark its reads) goes under the rest where the head has no room for it.
       const loadBelow = s.byTap && iw < 220;
@@ -172,14 +152,12 @@ widget = {
         large ? Column(M.weight(1).clickable(openUrl(HOJE)), { verticalArrangement: Arrangement.spacedBy(z(2)) }, say("Magá", 17, SemiBold, K.ink), say("Resumo do dia", 13, Normal, K.soft)) : Spacer(M.weight(1)),
         loadBelow ? null : again);
       const rest = ih - Math.max(av, 32) - 8 - (loadBelow ? 40 : 0);
-      // Large: the bubble, then 2 x 2 tiles, if the bubble keeps 3 lines or more over them. Else (and in small and tall) 1 list.
-      // The tiles keep a fixed height; the bubble takes the rest, at the largest of 20, 17 and 15 sp at which the whole message fits.
-      // Tiles need 290 dp of width; narrower large cells take the list.
-      const tilesH = Math.round(2 * 64 * fsc + 8), room = rest - TAIL_H - 12 - tilesH;
-      const [fs, lh] = [[20, 26], [17, 23], [15, 20]].find(([f, l]) => Math.ceil(text.length * 0.52 * f / textW) <= fitLines(room, l, textW)) ?? [15, 20];
-      const roomLines = fitLines(room, lh, textW), useTiles = large && iw >= 290 && stats.length > 0 && roomLines >= 3;
-      const body = useTiles
-        ? [bubble({ text, when, fs, lh, lines: roomLines, fill: true, tail: "up", tipX: av / 2 - 9, m: M.fillMaxWidth().weight(1) }), tiles(stats, M.fillMaxWidth().height(z(tilesH)).padding({ top: z(4) }))]
+      // The bubble fills the rest, at the largest font at which the whole message fits (large 28 to 13 sp, small and tall 17 to 13).
+      // Where none fits (the smallest cells): a list that scrolls, at 15 or 13 sp.
+      const room = rest - TAIL_H - 4;
+      const fit = (large ? [[28, 36], [24, 31], [20, 26], [17, 23], [15, 20], [13, 17]] : [[17, 23], [15, 20], [13, 17]]).find(([f, l]) => Math.ceil(text.length * 0.52 * f / textW) <= fitLines(room, l, textW));
+      const body = fit
+        ? [bubble({ text, when, fs: fit[0], lh: fit[1], lines: fitLines(room, fit[1], textW), fill: true, tail: "up", tipX: av / 2 - 9, m: M.fillMaxWidth().weight(1) })]
         : (() => { const lfs = textW >= 200 ? 15 : 13, llh = lfs === 15 ? 20 : 17;
             return [list(bubble({ text, when, fs: lfs, lh: llh, lines: Math.min(needLines(text, lfs, textW), capLines(llh)), tail: "up", tipX: av / 2 - 9, m: M.fillMaxWidth() }), M.fillMaxWidth().weight(1), iw < 150)]; })();
       root = Column(M.fillMaxSize().padding(z(E)), { verticalArrangement: Arrangement.spacedBy(z(8)) }, head, ...body, loadBelow ? again : null);
