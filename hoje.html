@@ -409,7 +409,7 @@ function triagemHtml(p){
 // server-driven cards being replaced by render().
 function pushOptInHtml(){
   return '<div class="sect"><div class="card pad" id="push-optin">' +
-    '<p class="msg" id="push-optin-msg">🔔 Clique aqui para ser notificado quando um novo resumo for publicado.</p>' +
+    '<p class="msg" id="push-optin-msg">🔔 Clique aqui para receber avisos: novo resumo publicado ou problema nos serviços de casa.</p>' +
     '<button class="primary small" id="push-optin-btn">Ativar notificações</button>' +
     '</div></div>';
 }
@@ -443,7 +443,7 @@ async function wirePushOptIn(){
     btn.classList.add("alt");
   };
   const setUnsubscribedState = () => {
-    msg.textContent = "🔔 Clique aqui para ser notificado quando um novo resumo for publicado.";
+    msg.textContent = "🔔 Clique aqui para receber avisos: novo resumo publicado ou problema nos serviços de casa.";
     btn.textContent = "Ativar notificações";
     btn.classList.remove("alt");
   };
