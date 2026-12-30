@@ -24,6 +24,13 @@ continua no histórico do git, caso alguém prefira um widget só.
 - **Tocar em qualquer espaço vazio** (vãos, bordas) também abre `tarefas.html`: uma camada
   invisível atrás de tudo recebe esses toques. Só Atualizar e Concluir fazem outra coisa.
 
+### Tablet
+
+Numa célula bem maior que a de um celular (um tablet), tudo cresce junto: letras, contagem,
+botões Concluir, linhas e espaços, até 1,3×. A conta usa o tamanho de célula típico de cada
+formato (pequeno 179×204, largo 374×204, alto 179×419, grande 374×419 dp): até cerca de
+1,15× esse tamanho nada muda, então no celular o widget fica igual.
+
 Widgets do Claude não podem ser compartilhados diretamente, então cada pessoa gera a
 própria cópia a partir desta pasta. Esta pasta é a fonte da verdade: quando o widget muda,
 estes arquivos são atualizados e cada um regenera o seu a partir daqui.
